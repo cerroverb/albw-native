@@ -124,7 +124,13 @@ def _system_libs():
         names = ("libc.so", "libm.so", "libdl.so", "libSDL3.so", "libz.so", "liblog.so", "libandroid.so", "libEGL.so")
     else:
         names = ("libc.so.6", "libm.so.6", "libSDL3.so.0", "libz.so.1")  # libz: save states
-    return [_find(n) for n in names]
+    libs = [_find(n) for n in names]
+    if os.environ.get("ALBW_ARCH") == "linux-arm64":
+        # glibc before 2.34 has pthread_* and dl* in libraries of their own, next to libc (later ones keep
+        # empty ones there, or none): tools/arm64/link.py links both (-pthread, -ldl)
+        beside = [os.path.join(os.path.dirname(libs[0]), n) for n in ("libpthread.so.0", "libdl.so.2")]
+        libs += [p for p in beside if os.path.exists(p)]
+    return libs
 
 
 def system_symbols():

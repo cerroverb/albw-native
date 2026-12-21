@@ -503,6 +503,9 @@ class LinuxStubs(unittest.TestCase):
         shared(self.lib / "libc.so.6", "int fake_libc_fn(void) { return 0; }\n")
         shared(self.lib / "libm.so.6", "int fake_libm_fn(void) { return 0; }\n")
         shared(self.lib / "libz.so.1", "int fake_zlib_fn(void) { return 0; }\n")
+        # glibc before 2.34: threads and dlopen in their own libraries
+        shared(self.lib / "libpthread.so.0", "int fake_pthread_fn(void) { return 0; }\n")
+        shared(self.lib / "libdl.so.2", "int fake_dl_fn(void) { return 0; }\n")
         # an SDL3 in the default folders that is not the one pkg-config chose
         shared(self.lib / "libSDL3.so.0", "int decoy_sdl_fn(void) { return 0; }\n")
         self.sdl = t / "sdl"
@@ -523,7 +526,7 @@ class LinuxStubs(unittest.TestCase):
         self.obj = t / "game.o"
         subprocess.run([clang, "-c", str(t / "game.c"), "-o", str(self.obj)], check=True)
 
-    CALLED = ("fake_libc_fn", "fake_libm_fn", "fake_zlib_fn", "SDL_Init", "__aarch64_cas4_acq_rel",
+    CALLED = ("fake_libc_fn", "fake_libm_fn", "fake_zlib_fn", "fake_pthread_fn", "fake_dl_fn", "SDL_Init", "__aarch64_cas4_acq_rel",
               "decoy_sdl_fn", "func_00123456")
 
     def tearDown(self):
@@ -544,6 +547,26 @@ class LinuxStubs(unittest.TestCase):
                      "__start_albw_layout_fixups"):
             self.assertNotIn(name, got)
         self.assertIn("func_00123456", got)
+
+    def test_threads_and_dl_in_their_own_libraries(self):
+        """glibc before 2.34 has pthread_* in libpthread.so.0 and dl* in libdl.so.2: a stub would shadow them
+        and end the game at its first thread (PR #188 review G2); a glibc without the two files works too"""
+        self.assertEqual({"fake_pthread_fn", "fake_dl_fn"} & self.stubbed(self.stubs()), set())
+        os.remove(self.lib / "libpthread.so.0")
+        os.remove(self.lib / "libdl.so.2")
+        got = self.stubbed(self.stubs())
+        self.assertLessEqual({"fake_pthread_fn", "fake_dl_fn"}, got)
+        self.assertNotIn("fake_libc_fn", got)
+
+    def test_link_py_links_threads(self):
+        """link.py links them: -pthread (libpthread.so.0) and -ldl, nothing more on glibc 2.34 and later"""
+        text = (Path(ROOT) / "tools" / "arm64" / "link.py").read_text()
+        self.assertTrue("'-lz', '-ldl', '-pthread', '-rdynamic'" in text, "link.py: no -ldl -pthread in the Linux link")
+
+    def test_other_arches_read_the_same_libraries(self):
+        """the x86 build reads what it read before"""
+        out = gen_stubs_eval("gen_stubs._find = lambda n: n\nprint(gen_stubs._system_libs())", {"ALBW_ARCH": ""})
+        self.assertEqual(out.strip(), "['libc.so.6', 'libm.so.6', 'libSDL3.so.0', 'libz.so.1']")
 
     def test_sdl_from_the_chosen_folder_only(self):
         """the decoy SDL3 in the default folders provides nothing: its function is stubbed"""

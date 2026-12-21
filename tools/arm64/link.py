@@ -278,7 +278,7 @@ def main():
     marker.unlink(missing_ok=True)
     if LINUX:   # a position-dependent executable at the layout's game base: code and data below 2 GiB
         run([CC, '-fuse-ld=lld', '-no-pie', f'-Wl,--image-base={base}', '-Wl,--build-id=sha1', '-o', out,
-             *native, stubobj, gameobj, '-L', SDL_LIBDIR, *SDL_LIBS, '-lm', '-lz', '-ldl', '-rdynamic',
+             *native, stubobj, gameobj, '-L', SDL_LIBDIR, *SDL_LIBS, '-lm', '-lz', '-ldl', '-pthread', '-rdynamic',
              *names, '-Wl,-Map=' + str(out) + '.map'])
         # every LOAD segment in runtime/arm64_layout.h's game range, below 2 GiB (as build_apk.sh checks libmain.so)
         exe_layout.check_executable(LLVM / 'llvm-readelf', out, layout)
