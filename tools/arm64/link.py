@@ -105,7 +105,7 @@ def main():
     # AArch64 passes LMS's alloc and free callbacks in separate registers.
     # The matched long long setter loses the second callback on dialogue cleanup.
     lms_setter = ROOT / 'native/refs/lms/func_0011F054.c'
-    sources += [HERE / 'layout_init.c', lms_setter]
+    sources += [HERE / 'layout_init.c', HERE / 'game_env.c', lms_setter]
     native = []
 
     def one(source):

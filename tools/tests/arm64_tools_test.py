@@ -417,6 +417,65 @@ class LinuxSysroot(unittest.TestCase):
                         "build_decomp.py: --arch linux-arm64 does not take the frontend's sysroot")
 
 
+BRIDGE_SOURCE = Path(ROOT) / "tools" / "arm64" / "layout_bridge.cpp"
+
+
+def bridge_names(table):
+    """the names in one of layout_bridge.cpp's HOST_POINTER_* tables"""
+    m = re.search(r"\b%s\[\] = \{(.*?)\};" % table, BRIDGE_SOURCE.read_text(), re.S)
+    if not m:
+        raise AssertionError("layout_bridge.cpp: no table %s" % table)
+    return re.findall(r'"(\w+)"', m.group(1))
+
+
+def code_only(text):
+    """C text without its comments and the contents of its string and character literals"""
+    return re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'',
+                  lambda m: '""' if m.group(0)[0] in "\"'" else " ", text, flags=re.S)
+
+
+def host_pointer_uses(text):
+    """the C library names in a game source that would leave a host pointer in 32 bits: what
+    layout_bridge.cpp refuses, less what compile.py GAME_SHIMS replaces, and the spellings the C library's
+    headers turn into such a function (errno; ctype.h's tests, tables behind __ctype_b_loc on glibc)"""
+    names = set(bridge_names("HOST_POINTER_FUNCTIONS")) - set(a64.GAME_SHIMS)
+    code = code_only(text)
+    found = [n for n in re.findall(r"\b([A-Za-z_]\w*)\s*\(", code) if n in names]
+    found += re.findall(r"\b(?:errno|%s)\b" % "|".join(bridge_names("HOST_POINTER_GLOBALS")), code)
+    found += re.findall(r"#\s*include\s*<(ctype\.h)>", code)
+    found += [m.group(1) for m in re.finditer(r"\b(strto(?:l|ul|ll|ull|f|d|ld))\s*\([^,;]*,\s*([^,)]*)", code)
+              if m.group(2).strip() not in ("NULL", "0")]
+    return found
+
+
+class HostPointers(unittest.TestCase):
+    """The game-layout sources (link.py GAME_DIRS) keep a pointer in 32 bits, a C library function gives a
+    64-bit one: none may be used there (PR #188 review G1: getenv, a crash with ALBW_FS_LOG=1). The ARM64
+    compile refuses them (layout_bridge.cpp); no CI job runs it, so the sources are read here."""
+
+    def game_sources(self):
+        text = (Path(ROOT) / "tools" / "arm64" / "link.py").read_text()
+        dirs = re.findall(r"'(\w+)'", re.search(r"^GAME_DIRS = \((.*?)\)", text, re.M | re.S).group(1))
+        self.assertIn("compilefix", dirs)
+        return [p for d in dirs for ext in ("*.c", "*.h") for p in sorted((Path(ROOT) / "native" / d).glob(ext))]
+
+    def test_game_sources(self):
+        sources = self.game_sources()
+        self.assertGreater(len(sources), 3000)
+        bad = ["%s: %s" % (p.relative_to(ROOT), ", ".join(sorted(set(uses))))
+               for p in sources for uses in [host_pointer_uses(p.read_text(errors="replace"))] if uses]
+        self.assertEqual(bad, [], "host pointers in 32-bit game code (tools/arm64/README.md, Host pointers)")
+
+    def test_scan(self):
+        for text, want in (("FILE *f = fopen(p, m);", ["fopen"]), ("char *s = strerror (errno);", ["strerror", "errno"]),
+                           ("fputs(s, stdout);", ["stdout"]), ("#include <ctype.h>\n", ["ctype.h"]),
+                           ("n = strtoul(e, &end, 16);", ["strtoul"]), ("n = strtoul(e, NULL, 16);", []),
+                           ('puts("malloc(1)"); /* fopen(x) */ // errno\n', []), ("char *e = getenv(n);", []),
+                           ("o->malloc_size = x; my_malloc(3);", [])):
+            with self.subTest(text=text):
+                self.assertEqual(host_pointer_uses(text), want)
+
+
 def host_tool(name):
     return shutil.which(name)
 
@@ -704,6 +763,92 @@ class Golden(unittest.TestCase):
                 self.assertNotEqual(r.returncode, 0, "%s.ll was lowered" % name)
                 self.assertIn("unsupported variadic", r.stderr)
                 self.assertIn(what, r.stderr)
+
+    def refusals(self, body):
+        """the bridge's exit code and messages for a module of game code"""
+        src = Path(self.tmp.name) / "host.ll"
+        write(src, 'target datalayout = "e-m:e-p:32:32-Fi8-i64:64-v128:64:128-a:0:32-n32-S64"\n'
+                   'target triple = "armv7a-unknown-linux-gnueabihf"\n' + body)
+        r, _ = self.lower(src)
+        return r.returncode, re.findall(r"unsupported host pointer: (\w+)", r.stderr), r.stderr
+
+    def test_host_pointers_refused(self):
+        """every C library function in the bridge's list, and stdout: a host pointer in 32 bits (review G1)"""
+        names = bridge_names("HOST_POINTER_FUNCTIONS")
+        self.assertIn("getenv", names)
+        body = "".join("declare ptr @%s()\n" % n for n in names) + "@stdout = external global ptr\n"
+        body += "define void @game() {\n" + "".join("  call ptr @%s()\n" % n for n in names)
+        body += "  %f = load ptr, ptr @stdout\n  ret void\n}\n"
+        code, refused, err = self.refusals(body)
+        self.assertNotEqual(code, 0)
+        self.assertEqual(sorted(refused), sorted(names + ["stdout"]), err)
+
+    def test_end_pointer(self):
+        """strtoul(s, &end, 16) stores 8 bytes over the game's four-byte `end`; a null end is fine"""
+        body = ("declare i32 @%s(ptr, ptr, i32)\ndefine i32 @game(ptr %%s, ptr %%end) {\n"
+                "  %%n = call i32 @%s(ptr %%s, ptr %s, i32 16)\n  ret i32 %%n\n}\n")
+        for name in ("strtoul", "__isoc23_strtoul"):
+            self.assertEqual(self.refusals(body % (name, name, "null"))[:2], (0, []))
+            self.assertEqual(self.refusals(body % (name, name, "%end"))[1], [name])
+
+    def test_safe_calls_lowered(self):
+        """functions that return into an argument, and a game function with a C library name, are not refused"""
+        code, refused, err = self.refusals(
+            "declare ptr @memchr(ptr, i32, i32)\ndefine ptr @malloc(i32 %n) {\n  ret ptr null\n}\n"
+            "define ptr @game(ptr %p) {\n  %q = call ptr @malloc(i32 4)\n"
+            "  %r = call ptr @memchr(ptr %p, i32 0, i32 4)\n  ret ptr %r\n}\n")
+        self.assertEqual((code, refused), (0, []), err)
+
+
+def x86_64_linux():
+    return sys.platform.startswith("linux") and os.uname().machine == "x86_64"
+
+
+@unittest.skipIf(LLVM_BIN is None or not x86_64_linux(), "needs x86-64 Linux and the pinned LLVM: %s" % NO_LLVM)
+class GameGetenv(unittest.TestCase):
+    """What a game-layout source reads through getenv, run: the ARM32 frontend and the layout bridge as the
+    build uses them (compile.py game_commands), the lowered module then compiled for this x86-64 host,
+    whose address space 271 is the same zero-extended four-byte pointer (PR #188 review G1)."""
+
+    GAME = """char *getenv(const char *); int atoi(const char *); int strcmp(const char *, const char *);
+int game_flag(void) { const char *e = getenv("ALBW_FS_LOG"); return e && *e == '1'; }
+int game_margin(void) { const char *e = getenv("ALBW_CULL_MARGIN"); return e && *e ? atoi(e) : 15; }
+int game_player(void) { const char *e = getenv("ALBW_STATE_TRACE"); return e && e[0] == 'p' && !strcmp(e, "player"); }
+int game_unset(void) { return getenv("ALBW_NOT_SET_ANYWHERE") == 0; }
+"""
+    HOST_LAYOUT = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
+
+    def test_values(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            write(t / "armv7" / "usr" / "include" / "gnu" / "stubs-hard.h", "\n")
+            write(t / "game.c", self.GAME)
+            saved = os.environ.get("ALBW_ARMV7_SYSROOT")
+            os.environ["ALBW_ARMV7_SYSROOT"] = str(t / "armv7")
+            try:
+                commands, (_, lowered) = a64.game_commands(t / "game.c", t / "game.o", None, LLVM_BIN, bridge_exe())
+            finally:
+                os.environ.pop("ALBW_ARMV7_SYSROOT")
+                if saved is not None:
+                    os.environ["ALBW_ARMV7_SYSROOT"] = saved
+            for command in commands[:2]:
+                r = subprocess.run(command, capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+            text = re.sub(r'^target triple = .*$', 'target triple = "x86_64-unknown-linux-gnu"',
+                          lowered.read_text(), flags=re.M)
+            text = re.sub(r'^target datalayout = .*$', 'target datalayout = "%s"' % self.HOST_LAYOUT, text, flags=re.M)
+            write(t / "host.ll", text)
+            clang = str(LLVM_BIN / "clang")
+            subprocess.run([str(LLVM_BIN / "llc"), "-relocation-model=static", "-filetype=obj", str(t / "host.ll"),
+                            "-o", str(t / "game.o")], check=True)
+            arm64 = Path(ROOT) / "tools" / "arm64"
+            subprocess.run([clang, "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-no-pie", "-pthread",
+                            "-DGAME_ENV_POOL=256", str(arm64 / "tests" / "game_env_test.c"), str(arm64 / "game_env.c"),
+                            str(t / "game.o"), "-o", str(t / "test")], check=True)
+            r = subprocess.run([str(t / "test")], capture_output=True, text=True,
+                               env=dict(os.environ, ALBW_FS_LOG="1", ALBW_CULL_MARGIN="37", ALBW_STATE_TRACE="player"))
+            self.assertEqual(r.returncode, 0, "exit %d: %s" % (r.returncode, r.stderr))
+            self.assertEqual(r.stderr.count("TEST_LONG: no room"), 1, r.stderr)
 
 
 def normalize_asm(text):

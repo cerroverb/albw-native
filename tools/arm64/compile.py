@@ -224,6 +224,12 @@ def sdl3_pkgconfig(pkg_config='pkg-config'):
     return ask('--cflags').split(), ask('--libs').split(), libdir
 
 
+# C library functions whose result a game-layout source cannot hold (a host pointer in 32 bits), and the
+# port's own function its calls are compiled to instead (tools/arm64/game_env.c). layout_bridge.cpp
+# HOST_POINTER_FUNCTIONS refuses them and every other such function.
+GAME_SHIMS = {'getenv': 'albw_game_getenv'}
+
+
 def game_commands(source, output, ndk, llvm_bin, bridge, extra_flags=(), depfile=None):
     """The three commands that compile a game source (ARM32 frontend -> layout bridge -> llc), and
     their two intermediate files. depfile: the frontend also writes the files it read there (-MD)."""
@@ -245,6 +251,7 @@ def game_commands(source, output, ndk, llvm_bin, bridge, extra_flags=(), depfile
         cmd += ['-std=gnu11', '-Wno-error=implicit-function-declaration',
                 '-Wno-error=int-conversion', '-Wno-error=incompatible-pointer-types',
                 '-Wno-error=incompatible-function-pointer-types', '-Wno-error=return-type']
+    cmd += [f'-D{name}={shim}' for name, shim in GAME_SHIMS.items()]
     cmd += list(extra_flags)
     if depfile:
         cmd += ['-MD', '-MF', str(depfile)]

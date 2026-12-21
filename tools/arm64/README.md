@@ -36,6 +36,16 @@ the bridge refuses it with an "unsupported variadic" error naming the function.
 Compile such a file natively instead (`native_varargs` in `link.py`). Calls *to*
 variadic functions are fine.
 
+**Host pointers.** Game-layout code keeps a pointer in 32 bits, so a C library function that returns a
+host pointer (an environment string, a `FILE *`, C heap memory, `strerror`, `errno`) must not be called
+there: the pointer loses its upper half and reading through it crashes. `getenv` is compiled as
+`albw_game_getenv` (`GAME_SHIMS` in `compile.py`), which returns a copy in the program's own data
+(`game_env.c`); `stderr` is passed on at full width by the bridge. The bridge refuses every other name
+in its `HOST_POINTER_FUNCTIONS` list with an "unsupported host pointer" error, and so does the host test
+`arm64_tools` (`HostPointers`), which reads the sources and needs no ARM64 build. Do such work in a
+native source, or add a shim. Functions that return a pointer into their argument (`strchr`, `memchr`)
+are fine.
+
 The platform, renderer, audio, and SDK replacements use the Android LP64 ABI.
 Game pointer fields in those modules use `ALBW_GP`. The three handwritten
 variadic formatting overrides also use LP64 compilation, so `va_list` has the
