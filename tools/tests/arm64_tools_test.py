@@ -9,6 +9,8 @@ headers, else skipped with a message).
     python3 tools/tests/arm64_tools_test.py --regen   # rewrite the golden inputs and expected outputs
 """
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -341,6 +343,156 @@ class LinuxSdl(unittest.TestCase):
                      "os.environ['ALBW_SDL3_LIBDIR'] = SDL_LIBDIR", "'-L', SDL_LIBDIR, *SDL_LIBS"):
             self.assertTrue(line in text, "link.py: no %r" % line)
         self.assertFalse("['pkg-config'" in text, "link.py runs pkg-config itself")
+
+
+class LinuxSysroot(unittest.TestCase):
+    """--arch linux-arm64: the ARM32 frontend reads an armv7 hard-float glibc sysroot (ALBW_ARMV7_SYSROOT),
+    never the NDK's headers or Android macros; android-arm64 keeps the NDK's (PR #188 review F4)"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(self.tmp.name)
+        self.saved = os.environ.pop("ALBW_ARMV7_SYSROOT", None)
+        self.sysroot = self.t / "armv7"
+        write(self.sysroot / "usr" / "include" / "gnu" / "stubs-hard.h", "\n")
+
+    def tearDown(self):
+        os.environ.pop("ALBW_ARMV7_SYSROOT", None)
+        if self.saved is not None:
+            os.environ["ALBW_ARMV7_SYSROOT"] = self.saved
+        self.tmp.cleanup()
+
+    def test_sysroot_selected(self):
+        os.environ["ALBW_ARMV7_SYSROOT"] = str(self.sysroot)
+        self.assertEqual(a64.frontend_sysroot(None), ["--sysroot=" + str(self.sysroot.resolve())])
+
+    def test_sysroot_missing(self):
+        with self.assertRaises(RuntimeError):
+            a64.frontend_sysroot(None)
+
+    def test_sysroot_not_hard_float_glibc(self):
+        """a folder without gnu/stubs-hard.h (no sysroot, a soft-float or an AArch64 one) is refused"""
+        other = self.t / "aarch64"
+        write(other / "usr" / "include" / "gnu" / "stubs-lp64.h", "\n")
+        os.environ["ALBW_ARMV7_SYSROOT"] = str(other)
+        with self.assertRaises(RuntimeError):
+            a64.frontend_sysroot(None)
+
+    def front(self, ndk):
+        cmds, _ = a64.game_commands(self.t / "src.c", self.t / "obj" / "src.o", ndk, self.t / "llvm", self.t / "bridge")
+        return cmds[0]
+
+    def test_linux_frontend(self):
+        os.environ["ALBW_ARMV7_SYSROOT"] = str(self.sysroot)
+        cmd = self.front(None)
+        self.assertIn("--target=armv7a-linux-gnueabihf", cmd)
+        self.assertIn("--sysroot=" + str(self.sysroot.resolve()), cmd)
+        self.assertEqual([f for f in cmd if "ANDROID" in f or "androideabi" in f], [])
+
+    def test_android_frontend_unchanged(self):
+        ndk = self.t / "ndk"
+        (ndk / "toolchains" / "llvm" / "prebuilt" / "linux-x86_64").mkdir(parents=True)
+        (ndk / "toolchains" / "llvm" / "prebuilt" / "darwin-x86_64").mkdir(parents=True)
+        write(ndk / "source.properties", "Pkg.Revision = %s\n" % a64.TESTED_NDK)
+        os.environ["ALBW_ARMV7_SYSROOT"] = str(self.sysroot)   # not read for Android
+        cmd = self.front(ndk)
+        tc = a64.ndk_toolchain(ndk)
+        self.assertEqual(cmd[1:8], ["--target=armv7a-linux-gnueabihf", "--sysroot=" + str(tc / "sysroot"),
+                                    "-isystem", str(tc / "sysroot" / "usr" / "include" / "arm-linux-androideabi"),
+                                    "-D__ANDROID__", "-D__ANDROID_API__=24", "-D__ANDROID_MIN_SDK_VERSION__=24"])
+
+    def test_build_decomp_flags(self):
+        """build_decomp.py --arch linux-arm64: the ARM flags, position-independent, emulated TLS, no Android"""
+        sys.path.insert(0, TOOLS)
+        try:
+            import build_decomp as bd
+        finally:
+            sys.path.remove(TOOLS)
+        self.assertEqual(bd.LINUX_ARM64_FLAGS[:len(bd.ARM_FLAGS)], bd.ARM_FLAGS)
+        self.assertIn("-fPIC", bd.LINUX_ARM64_FLAGS)
+        self.assertIn("-femulated-tls", bd.LINUX_ARM64_FLAGS)
+        self.assertEqual([f for f in bd.LINUX_ARM64_FLAGS if "ANDROID" in f or "sysroot" in f], [])
+        text = (Path(TOOLS) / "build_decomp.py").read_text()
+        self.assertTrue("FPFLAGS = LINUX_ARM64_FLAGS + frontend_sysroot(None)" in text,
+                        "build_decomp.py: --arch linux-arm64 does not take the frontend's sysroot")
+
+
+def host_tool(name):
+    return shutil.which(name)
+
+
+@unittest.skipIf(os.name == "nt" or not (host_tool("clang") and host_tool("llvm-ar") and host_tool("llvm-nm")),
+                 "needs clang, llvm-ar and llvm-nm on PATH")
+class LinuxStubs(unittest.TestCase):
+    """ALBW_ARCH=linux-arm64 gen_stubs.py: what the system provides is never stubbed: the C library, SDL3
+    from the folder link.py chose, the compiler runtime archive (libgcc.a: the outline atomics __aarch64_*),
+    the lld section bounds; a game function nobody defines still is (PR #188 review F4). Host-built
+    stand-in libraries, a stand-in clang for --print-libgcc-file-name."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = self.t = Path(self.tmp.name)
+        clang = host_tool("clang")
+
+        def shared(path, body):
+            src = t / (path.name + ".c")
+            write(src, body)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run([clang, "-shared", "-fPIC", "-nostdlib", str(src), "-o", str(path)], check=True)
+
+        self.lib = t / "lib"
+        shared(self.lib / "libc.so.6", "int fake_libc_fn(void) { return 0; }\n")
+        shared(self.lib / "libm.so.6", "int fake_libm_fn(void) { return 0; }\n")
+        shared(self.lib / "libz.so.1", "int fake_zlib_fn(void) { return 0; }\n")
+        # an SDL3 in the default folders that is not the one pkg-config chose
+        shared(self.lib / "libSDL3.so.0", "int decoy_sdl_fn(void) { return 0; }\n")
+        self.sdl = t / "sdl"
+        shared(self.sdl / "libSDL3.so.0", "int SDL_Init(int f) { return f; }\n")
+        rt = t / "rt"
+        write(rt / "atomics.c", "int __aarch64_cas4_acq_rel(int a) { return a; }\n")
+        subprocess.run([clang, "-c", str(rt / "atomics.c"), "-o", str(rt / "atomics.o")], check=True)
+        subprocess.run([host_tool("llvm-ar"), "rc", str(rt / "libgcc.a"), str(rt / "atomics.o")], check=True)
+        self.bin = t / "bin"
+        write(self.bin / "clang", '#!/bin/sh\n[ "$1" = --print-libgcc-file-name ] && echo "%s" && exit 0\nexit 1\n'
+              % (rt / "libgcc.a"))
+        os.chmod(self.bin / "clang", 0o755)
+        # a game object that calls all of them, a decoy and a missing game function
+        write(t / "game.c", "\n".join("extern int %s(void);" % f for f in self.CALLED)
+              + "\nextern char __start_albw_layout_fixups[];\n"
+              + "int game(void) { return %s + (int)(long)__start_albw_layout_fixups; }\n"
+              % " + ".join("%s()" % f for f in self.CALLED))
+        self.obj = t / "game.o"
+        subprocess.run([clang, "-c", str(t / "game.c"), "-o", str(self.obj)], check=True)
+
+    CALLED = ("fake_libc_fn", "fake_libm_fn", "fake_zlib_fn", "SDL_Init", "__aarch64_cas4_acq_rel",
+              "decoy_sdl_fn", "func_00123456")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def stubs(self, **env):
+        code = ("import sys\ngen_stubs._DIRS = [%r]\nsys.argv = ['gen_stubs.py', %r]\ngen_stubs.main()\n"
+                % (str(self.lib), str(self.obj)))
+        return gen_stubs_eval(code, dict({"ALBW_ARCH": "linux-arm64", "ALBW_SDL3_LIBDIR": str(self.sdl),
+                                          "PATH": str(self.bin) + os.pathsep + os.environ["PATH"]}, **env))
+
+    def stubbed(self, text):
+        return set(re.findall(r'__asm__\("([^"]+)"\)', text))
+
+    def test_system_names_not_stubbed(self):
+        got = self.stubbed(self.stubs())
+        for name in ("fake_libc_fn", "fake_libm_fn", "fake_zlib_fn", "SDL_Init", "__aarch64_cas4_acq_rel",
+                     "__start_albw_layout_fixups"):
+            self.assertNotIn(name, got)
+        self.assertIn("func_00123456", got)
+
+    def test_sdl_from_the_chosen_folder_only(self):
+        """the decoy SDL3 in the default folders provides nothing: its function is stubbed"""
+        self.assertIn("decoy_sdl_fn", self.stubbed(self.stubs()))
+
+    def test_default_folders(self):
+        out = gen_stubs_eval("print('\\n'.join(gen_stubs._DIRS))", {"ALBW_ARCH": "linux-arm64"})
+        self.assertEqual(out.split(), ["/usr/lib", "/usr/lib/aarch64-linux-gnu", "/lib/aarch64-linux-gnu", "/usr/lib64"])
 
 
 GOLDEN = Path(ROOT) / "tools" / "arm64" / "tests" / "golden"
