@@ -96,6 +96,25 @@ rebuilt when its source text, `llvm-config --version`, the LLVM flags or the
 clang++ differ from what built it (a stamp in `build/arm64-tools`), not by
 timestamp. `--native-only` compiles just the native layer.
 
+## Linux
+
+The same build runs natively on 64-bit ARM Linux (glibc), without 32-bit support. Build it on that
+system with the pinned LLVM, its development headers and SDL3. The ARM32 frontend reads the headers of
+an armv7 hard-float glibc, for example Arch Linux ARM's `glibc` and `linux-api-headers` armv7h
+packages unpacked into one folder:
+
+```sh
+export ALBW_ARMV7_SYSROOT=/path/to/armv7-sysroot   # holds usr/include/gnu/stubs-hard.h
+python3 tools/extract_code.py /path/to/your/decrypted-european-game.cci
+python3 tools/build_decomp.py --snapshot decomp --arch linux-arm64
+ALBW_ARCH=linux-arm64 tools/link.sh
+```
+
+The output is `build/arm64-linux/albw`, a position-dependent executable linked at the default layout's
+game base (`native/runtime/arm64_layout.h`); `main` fills the game's pointer words
+(`albw_arm64_init`) before any game code runs. The program has its own hidden `__stack_chk_guard`, as
+the Android library does, so a state load leaves glibc's guard alone.
+
 ## Golden IR
 
 `tools/tests/arm64_tools_test.py` (host suite `arm64_tools`) lowers

@@ -1,11 +1,11 @@
-/* Emulated thread-local storage for the Windows and Android builds (windows/README.md).
+/* Emulated thread-local storage for the Windows, Android and ARM64 builds (windows/README.md).
  *
  * The Windows variant compiles the native layer with -femulated-tls: every _Thread_local variable
  * (sdk/os.c, runtime/intrinsics.c) is reached through __emutls_get_address(control) instead of the
  * Linux thread pointer (%gs), which Windows does not provide. The compiler's runtime that normally
  * supplies this function is not part of the link, so here it is: one pthread key holds, per thread,
  * an array of the thread's copies, indexed by a number given to each variable on first use. */
-#if defined(ALBW_WINDOWS) || defined(ALBW_ANDROID)
+#if defined(ALBW_WINDOWS) || defined(ALBW_ANDROID) || defined(ALBW_ARM64_LAYOUT)
 #include <pthread.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -22,7 +22,14 @@ static pthread_once_t g_once = PTHREAD_ONCE_INIT;
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static uintptr_t g_count;
 
+#ifdef __GLIBC__
+/* glibc clears every key before the thread-exit destructors run: keep the copies for later ones
+ * (sdk/os.c thread_finished reads t_sched and t_ss) */
+static void keep_copies(void *arr) { pthread_setspecific(g_key, arr); }
+static void make_key(void) { pthread_key_create(&g_key, keep_copies); }
+#else
 static void make_key(void) { pthread_key_create(&g_key, NULL); }
+#endif
 
 void *__emutls_get_address(EmuControl *c) {
     pthread_once(&g_once, make_key);

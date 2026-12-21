@@ -199,17 +199,27 @@ def input_record_matches(obj, commands, tools):
     return None not in now['files'].values() and rec == now
 
 
+def frontend_sysroot(ndk):
+    """The ARM32 frontend's headers: the NDK's (Android), or with ndk None an armv7 glibc sysroot
+    (ALBW_ARMV7_SYSROOT, Linux: Arch Linux ARM armv7h glibc and linux-api-headers unpacked there)"""
+    if ndk is None:
+        root = os.environ.get('ALBW_ARMV7_SYSROOT')
+        if not root or not (Path(root) / 'usr/include/gnu/stubs-hard.h').is_file():
+            raise RuntimeError('ALBW_ARMV7_SYSROOT must name an armv7 hard-float glibc sysroot (usr/include/gnu/stubs-hard.h)')
+        return ['--sysroot=' + str(Path(root).resolve())]
+    sysroot = ndk_toolchain(ndk) / 'sysroot'
+    return ['--sysroot=' + str(sysroot), '-isystem', str(sysroot / 'usr/include/arm-linux-androideabi'),
+            '-D__ANDROID__', '-D__ANDROID_API__=24', '-D__ANDROID_MIN_SDK_VERSION__=24']
+
+
 def game_commands(source, output, ndk, llvm_bin, bridge, extra_flags=(), depfile=None):
     """The three commands that compile a game source (ARM32 frontend -> layout bridge -> llc), and
     their two intermediate files. depfile: the frontend also writes the files it read there (-MD)."""
     source, output = Path(source).resolve(), Path(output).resolve()
     front = output.with_suffix('.arm32.ll')
     lowered = output.with_suffix('.arm64.ll')
-    sysroot = ndk_toolchain(ndk) / 'sysroot'
     cpp = source.suffix in ('.cpp', '.cc', '.cxx')
-    cmd = [str(llvm_bin / 'clang'), '--target=armv7a-linux-gnueabihf',
-           '--sysroot=' + str(sysroot), '-isystem', str(sysroot / 'usr/include/arm-linux-androideabi'),
-           '-D__ANDROID__', '-D__ANDROID_API__=24', '-D__ANDROID_MIN_SDK_VERSION__=24',
+    cmd = [str(llvm_bin / 'clang'), '--target=armv7a-linux-gnueabihf', *frontend_sysroot(ndk),
            '-S', '-emit-llvm', '-O1', '-g0', '-w', '-fPIC', '-ffunction-sections', '-fdata-sections',
            '-fno-common', '-fno-strict-aliasing', '-fwrapv', '-fno-exceptions',
            '-ftrivial-auto-var-init=zero', '-ffp-contract=off', '-fsigned-char',

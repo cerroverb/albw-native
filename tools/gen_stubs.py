@@ -81,6 +81,8 @@ def defined_and_strong_undefs(objs):
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if os.environ.get("ALBW_ARCH") == "x86_64":
     _DIRS = ["/usr/lib", "/usr/lib/x86_64-linux-gnu", "/lib/x86_64-linux-gnu", "/usr/lib64", "/lib64"]
+elif os.environ.get("ALBW_ARCH") == "linux-arm64":   # built on a 64-bit ARM system (tools/arm64/link.py)
+    _DIRS = ["/usr/lib", "/usr/lib/aarch64-linux-gnu", "/lib/aarch64-linux-gnu", "/usr/lib64"]
 elif os.environ.get("ALBW_ARCH") == "armhf":   # built on a 32-bit ARM system (tools/link.sh ALBW_ARCH=armhf)
     _DIRS = ["/usr/lib", "/usr/lib/arm-linux-gnueabihf", "/lib/arm-linux-gnueabihf"]
 elif os.environ.get("ALBW_ARCH") in ("android", "android-arm64"):   # NDK sysroot (API 24) + build/deps/sdl3-android-armeabi-v7a
@@ -117,7 +119,7 @@ def _system_libs():
 def system_symbols():
     """Names the system libraries provide: never stub those (a stub would shadow libc)."""
     out = set()
-    if os.environ.get("ALBW_ARCH") == "android-arm64":
+    if os.environ.get("ALBW_ARCH") in ("android-arm64", "linux-arm64"):
         # ELF section boundaries are supplied by lld at the final shared-library link.
         out.update({"__start_albw_layout_fixups", "__stop_albw_layout_fixups",
                     "__start_albw_data_fixups", "__stop_albw_data_fixups"})
@@ -134,6 +136,11 @@ def system_symbols():
                   + [os.path.join(_DIRS[0], "crtbegin_so.o")]):
             r = subprocess.run([_NM, "--defined-only", "--format=just-symbols", a], capture_output=True, text=True)
             out |= set(r.stdout.split())
+    # Linux ARM64: the compiler runtime archive every program links (libgcc.a: the outline atomics __aarch64_*)
+    if os.environ.get("ALBW_ARCH") == "linux-arm64":
+        rt = subprocess.run(["clang", "--print-libgcc-file-name"], capture_output=True, text=True, check=True).stdout.strip()
+        r = subprocess.run([_NM, "--defined-only", "--format=just-symbols", rt], capture_output=True, text=True, check=True)
+        out |= set(r.stdout.split())
     # and the static part of the C library every program links (ARM glibc has atexit only there)
     for d in _DIRS:
         nonshared = os.path.join(d, "libc_nonshared.a")
