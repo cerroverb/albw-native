@@ -41,7 +41,8 @@ folder. `ALBW_STATE_DIR` still overrides both.
 With `./run.sh`, put the American ROM's path in `~/.config/albw-port/rom_path_usa`: it is then played
 by default (`./run.sh --eu` plays the European one from `rom_path`, `./run.sh --usa` the American one).
 On Windows, `ALBW.exe --rom path\to\usa.3ds` always plays that file. Otherwise a ROM chosen earlier in the
-file dialog (saved in `%USERPROFILE%\.config\albw-port\rom_path`) comes first; without one, `ALBW.exe` looks in
+file dialog (saved in `%USERPROFILE%\.config\albw-port\rom_path`, in portable mode in
+`albw-data\config\albw-port\rom_path`) comes first; without one, `ALBW.exe` looks in
 its `roms\` folder and next to it and takes a verified dump with the European dump's size (748,580,864 bytes),
 else the first verified dump it finds, else an image without a product code. With both releases there, that is
 the European one, unless the American dump has the same size (then the first one found): to play the American
@@ -84,8 +85,9 @@ with `./build.sh`.
    the file dialog on first start).
 3. Double-click `ALBW.exe` (or start with `ALBW.exe --rom path\to\game.3ds`).
 
-The Windows build is fully playable on Windows 10 / 11 hardware (releases up to v0.6.1 named the
-package `-experimental.zip`). It includes dual-motor
+The Windows build is fully playable on Windows 10 version 1903 or later and Windows 11 (releases up to
+v0.6.1 named the package `-experimental.zip`). Older Windows is not supported: there, a file or folder name
+(a user name such as `Zoë`) works only if every character is in the system code page. It includes dual-motor
 controller rumble, HD texture-pack support, RecompLauncher metadata (`recomplauncher.json`), a
 one-click updater in `Esc > Support` ([Updates](#updates)), and a bundled Mesa software OpenGL fallback for systems
 without an OpenGL 3.3 driver.
@@ -306,7 +308,7 @@ into `save/savedata/`.
 ### Language
 
 The European game has English, French, German, Italian and Spanish text, all in your ROM (the American
-one has English, French and Spanish; German, Italian and Arabic fall back to English). By default
+one has English, French and Spanish; German and Italian fall back to English). By default
 the game follows your computer's language (English for any other). To choose: `Esc > File >
 Game language`, use left/right, then choose Restart (Enter or A). Unsaved progress will be lost.
 Esc or B cancels. The same setting is the `language`
@@ -314,10 +316,13 @@ line in `layout.cfg` (`system`, `en`, `fr`, `de`, `it`, `es`, `ar`, `pt`, `zh`).
 `ALBW_LANGUAGE` overrides it with a language code such as `ar` or a numeric 3DS code from 0 to 11.
 
 Choose **Arabic** explicitly. At startup the port combines the translation,
-font and title artwork with the European ROM in memory. No separate mod or installation is needed.
+font and title artwork with your ROM in memory, European or American. No separate mod or installation is needed.
 The 29 translated archives take precedence over loose files at those paths while Arabic is active.
 If the ROM does not match the supported archives, the port logs a warning and falls back to English.
 Use the same Arabic setting when loading a save state. Regular game saves can change languages.
+A player name in Arabic letters shows only while the game language is Arabic. In any other language,
+including the English the port falls back to (a ROM without Arabic support, or Arabic files that fail
+to load), the name appears blank. The save keeps it, and it shows again in Arabic.
 
 **Portuguese (Brazil)** and **Simplified Chinese** use fan translations that are not included: they are
 their makers' work, so you add the files yourself. Put them in the folder below, then choose the language
@@ -347,21 +352,17 @@ the same session may be refused or not match.
 Set `ALBW_ARABIC_TRACE=1` to log archive sizes, pane dimensions, wrap decisions and line widths.
 
 **Portable mode:** create a folder named `albw-data` next to the AppImage (or `ALBW.exe`) and
-saves, save states, settings, screenshots and the game's own logs are kept in it. Or start with
-`ALBW_DATA_DIR=/any/folder`. These stay outside an `albw-data` folder:
-
-- the remembered ROM path (`~/.config/albw-port/rom_path`, on Windows `%USERPROFILE%\.config\albw-port\rom_path`);
-- the AppImage's log folder when it starts without a terminal (`~/.local/state/albw-port/`, or
-  `$XDG_STATE_HOME/albw-port/`): `last-run.log`, `last-run.log.1`, `report.txt` and `bug-reports/` (bug
-  reports are written next to the log);
-- on Windows, `albw.log`, `albw.log.1` and `bug-reports\` (bug reports are written next to the log). They
-  are next to `ALBW.exe` when its folder can be written, else in `%USERPROFILE%\.local\share\albw-port\`
-  (outside `albw-data` in portable mode too). Started with `--console` (or with `ALBW_CONSOLE=1` set), the game
-  writes no `albw.log` and bug reports go to the state folder (`%USERPROFILE%\.local\state\albw-port\`,
-  in portable mode `albw-data\state\albw-port\`).
-
-With `ALBW_DATA_DIR` the AppImage puts the ROM path and its log folder in that folder too
-(`config/albw-port/` and `state/albw-port/`); `ALBW.exe` does not.
+saves, save states, settings, screenshots, the game's own logs, the remembered ROM path
+(`albw-data/config/albw-port/rom_path`) and the launcher's log (`albw-data/state/albw-port/`: the AppImage's
+`last-run.log` and `report.txt` when it starts without a terminal, `ALBW.exe`'s `albw.log`, and `bug-reports/`)
+are kept in it. Or start with `ALBW_DATA_DIR=/any/folder`, which works the same way. The game writes nothing
+else outside the folder, apart from temporary files the system deletes or that are made again on every start (a
+temporary file while a file is read on Windows; the AppImage's fallback-library links in `$XDG_RUNTIME_DIR` or
+`/tmp`, and an update's request folder from `mktemp`) and an update, which replaces the game itself next to the
+folder and keeps the old version there ([Updates](#updates)). Other software keeps its own files as usual: the
+graphics driver its shader cache, Windows the file dialog's recent folders. A ROM path remembered before you
+made the folder is not read from the old place: `ALBW.exe` finds a ROM next to it or in its `roms\` folder
+again, or asks once; the AppImage asks once.
 
 Settings you give explicitly win over portable mode: an `ALBW_SAVE_DIR` that is already set keeps the
 saves (with `save-sets/` and `save-backup/` next to them) where it says, and `ALBW_STATE_DIR` keeps the
@@ -496,8 +497,8 @@ that is set wins over portable mode.
 
 | Folder | What is in it |
 |---|---|
-| the game's folder | `albw.log` and `albw.log.1` and `bug-reports\` (when the folder can be written), `backup-<version>\` (the versions before the last updates, at most two), `roms\` and `texture-pack\` (files you added), `albw-data\` (portable mode) |
-| `%USERPROFILE%\.local\share\albw-port\` | the same as Linux `~/.local/share/albw-port/` (saves, save sets, save states, screenshots, texture pack, translations, RomFS overrides); `albw.log`, `albw.log.1` and `bug-reports\` here if the game's folder cannot be written (in portable mode too) |
+| the game's folder | `albw.log` and `albw.log.1` and `bug-reports\` (when the folder can be written; in portable mode they are in `albw-data\state\albw-port\`), `backup-<version>\` (the versions before the last updates, at most two), `roms\` and `texture-pack\` (files you added), `albw-data\` (portable mode) |
+| `%USERPROFILE%\.local\share\albw-port\` | the same as Linux `~/.local/share/albw-port/` (saves, save sets, save states, screenshots, texture pack, translations, RomFS overrides); `albw.log`, `albw.log.1` and `bug-reports\` here if the game's folder cannot be written (not in portable mode) |
 | `%USERPROFILE%\.local\state\albw-port\` | only when the game was started with `--console` or with `ALBW_CONSOLE=1` set (no `albw.log` then): `bug-reports\`, and `last-run.log` / `last-run.log.1` if you turn on `Esc > Advanced` logging; in portable mode this is `albw-data\state\albw-port\` |
 | `%USERPROFILE%\.config\albw-port\` | `layout.cfg`, `input.cfg`, `rom_path`, `programs.cache`, `programs.bin`, `update.cache` |
 
@@ -512,9 +513,8 @@ settings and Android keeps the read permission; both go when the app is uninstal
 forgets the choice.
 
 **Portable mode** puts the Linux folders in `albw-data/share/albw-port/`, `albw-data/config/albw-port/` and
-`albw-data/state/albw-port/` (Windows too), the saves, save sets and save backups included, except the
-files listed in the **Portable mode** paragraph above and folders you named with `ALBW_SAVE_DIR` or
-`ALBW_STATE_DIR`, which win over it.
+`albw-data/state/albw-port/` (Windows too), the saves, save sets, save backups, the remembered ROM path and
+the logs included, except folders you named with `ALBW_SAVE_DIR` or `ALBW_STATE_DIR`, which win over it.
 
 ## Reporting a problem
 
@@ -525,7 +525,7 @@ into a new [issue](https://github.com/spacestate1/albw-native/issues/new). If th
 error before a window opens, the AppImage shows the end of the log in a dialog (and copies it where
 `wl-copy` / `xclip` exist); on Windows the log is copied to the clipboard by itself. The log file:
 `~/.local/state/albw-port/last-run.log` (AppImage, when not started from a terminal) or `albw.log`
-(Windows). In Steam Game Mode, read the file from Desktop Mode. The log has no ROM data.
+(Windows); in portable mode both are in `albw-data/state/albw-port/`. In Steam Game Mode, read the file from Desktop Mode. The log has no ROM data.
 
 ## Status
 
@@ -540,7 +540,7 @@ the pause menu and QoL features, Wayland + X11 automatic fallback, and Steam Dec
 overlay support. Android: the 32-bit APK in each release since v0.6.1; the ARM64 build is experimental and only on
 `master` (see [Android](#android)).
 
-Known problems: blank dungeon-map floor number labels (#75); fairy-revive blackout circle (#68);
+Known problems: a crash on Continue after a Game Over in v0.5.0 to v0.7.0 (#175, fixed in the next release); blank dungeon-map floor number labels (#75); fairy-revive blackout circle (#68);
 short splash sound effects (#63); miscellaneous minor visual bugs (#70); and PICA fog follow-ups
 (#74). Full details: [STATUS.md](STATUS.md) and [MISSING.md](MISSING.md).
 Please report what you find.
