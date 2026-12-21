@@ -548,6 +548,8 @@ class LinuxExeLayout(unittest.TestCase):
         self.assertTrue(self.problems(0x80000000, 0x10))
         # whatever the header says: a layout whose range reaches past 2 GiB is refused too
         self.assertTrue(self.m.check([(0x7FFF0000, 0x20000)], 0x7FFF0000, 0x10000000))
+        # ... even while the executable itself still ends below it
+        self.assertEqual(len(self.m.check([(0x7FFF0000, 0x10)], 0x7FFF0000, 0x10000000)), 1)
 
     def test_below_the_range_refused(self):
         self.assertTrue(self.problems(0x60000000, 0x10))

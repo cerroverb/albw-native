@@ -100,8 +100,7 @@ timestamp. `--native-only` compiles just the native layer.
 
 **Experimental and non-blocking** (PR #188): like the Android ARM64 build, it is in no release, no CI
 job builds it, and a change that breaks it does not block `master`. Its contributor (cerroverb)
-maintains it. It needs PR #187 (`native/albw_native.h` gives `__packed` armcc's field semantics); build it from a
-tree that has that change.
+maintains it.
 
 The same build runs natively on 64-bit ARM Linux (glibc), without 32-bit support. Build it on that
 system with the pinned LLVM, its development headers and SDL3. The ARM32 frontend reads the headers of

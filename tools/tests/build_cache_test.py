@@ -1835,8 +1835,9 @@ class Arm64JobKey(unittest.TestCase):
                 write(os.path.join(roots[0], "usr/include/features.h"), "#define __GLIBC_MINOR__ 42\n")
                 k1 = key()
                 self.assertNotEqual(k1, k0, "another glibc in the same sysroot")
+                write(os.path.join(roots[1], "usr/include/features.h"), "#define __GLIBC_MINOR__ 42\n")
                 os.environ["ALBW_ARMV7_SYSROOT"] = roots[1]
-                self.assertNotEqual(key(), k1, "another sysroot")
+                self.assertNotEqual(key(), k1, "another sysroot, same glibc version")
                 os.environ["ALBW_ARCH"] = "android-arm64"
                 self.assertNotEqual(key(), k1, "the Android key is the NDK's")
             finally:
