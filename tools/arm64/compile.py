@@ -221,7 +221,7 @@ def sdl3_pkgconfig(pkg_config='pkg-config'):
     libdir = ask('--variable=libdir').strip()
     if not libdir:
         raise RuntimeError(f'{pkg_config}: sdl3 names no libdir')
-    return ask('--cflags').split(), ask('--libs').split(), libdir
+    return shlex.split(ask('--cflags')), shlex.split(ask('--libs')), libdir
 
 
 # C library functions whose result a game-layout source cannot hold (a host pointer in 32 bits), and the

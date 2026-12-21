@@ -304,6 +304,18 @@ class LinuxSdl(unittest.TestCase):
         self.assertEqual(libs, ["-L/opt/sdl/lib", "-lSDL3"])
         self.assertEqual(libdir, "/opt/sdl/lib")
 
+    def test_pkgconfig_prefix_with_a_space(self):
+        """pkg-config prints shell words: a space in the prefix is escaped (or quoted), not a separator"""
+        pc = self.t / "pkg-config"
+        write(pc, '#!/bin/sh\ncase "$*" in\n'
+                  "  '--cflags sdl3') printf '%s\\n' '-I/opt/my\\ sdl/include -D_REENTRANT' ;;\n"
+                  "  '--libs sdl3') printf '%s\\n' '-L\"/opt/my sdl/lib\" -lSDL3' ;;\n"
+                  "  '--variable=libdir sdl3') echo '/opt/my sdl/lib' ;;\n"
+                  '  *) exit 1 ;;\nesac\n')
+        os.chmod(pc, 0o755)
+        self.assertEqual(a64.sdl3_pkgconfig(str(pc)),
+                         (["-I/opt/my sdl/include", "-D_REENTRANT"], ["-L/opt/my sdl/lib", "-lSDL3"], "/opt/my sdl/lib"))
+
     def test_pkgconfig_no_libdir(self):
         pc = self.t / "pkg-config"
         write(pc, '#!/bin/sh\necho\n')
