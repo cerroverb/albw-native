@@ -263,6 +263,86 @@ class NdkPin(unittest.TestCase):
                 a64._NDK_WARNED[:] = saved
 
 
+TOOLS = os.path.join(ROOT, "tools")
+
+
+def gen_stubs_eval(code, env):
+    """run `code` after `import gen_stubs` in a fresh interpreter (gen_stubs picks its folders from
+    ALBW_ARCH when imported); its stdout"""
+    r = subprocess.run([sys.executable, "-c", "import gen_stubs\n" + code], cwd=TOOLS,
+                       env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1", **env), capture_output=True, text=True)
+    if r.returncode:
+        raise AssertionError("gen_stubs: exit %d: %s%s" % (r.returncode, r.stdout, r.stderr))
+    return r.stdout
+
+
+@unittest.skipIf(os.name == "nt", "stand-in tools are shell scripts")
+class LinuxSdl(unittest.TestCase):
+    """--arch linux-arm64: the link (tools/arm64/link.py) and the tripwire stubs (tools/gen_stubs.py) use the
+    one SDL3 pkg-config names; gen_stubs searching its own folders could read another SDL3, or none, than
+    the one linked (PR #188 review F2)"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_pkgconfig_selection(self):
+        pc = self.t / "pkg-config"
+        write(pc, '#!/bin/sh\ncase "$*" in\n'
+                  '  "--cflags sdl3") echo "-I/opt/sdl/include -D_REENTRANT" ;;\n'
+                  '  "--libs sdl3") echo "-L/opt/sdl/lib -lSDL3" ;;\n'
+                  '  "--variable=libdir sdl3") echo "/opt/sdl/lib" ;;\n'
+                  '  *) exit 1 ;;\nesac\n')
+        os.chmod(pc, 0o755)
+        cflags, libs, libdir = a64.sdl3_pkgconfig(str(pc))
+        self.assertEqual(cflags, ["-I/opt/sdl/include", "-D_REENTRANT"])
+        self.assertEqual(libs, ["-L/opt/sdl/lib", "-lSDL3"])
+        self.assertEqual(libdir, "/opt/sdl/lib")
+
+    def test_pkgconfig_no_libdir(self):
+        pc = self.t / "pkg-config"
+        write(pc, '#!/bin/sh\necho\n')
+        os.chmod(pc, 0o755)
+        with self.assertRaises(RuntimeError):
+            a64.sdl3_pkgconfig(str(pc))
+
+    def test_gen_stubs_reads_the_selected_sdl(self):
+        sdl = self.t / "sdl" / "lib"
+        write(sdl / "libSDL3.so.0", "")
+        out = gen_stubs_eval("print(gen_stubs._find('libSDL3.so.0'))",
+                             {"ALBW_ARCH": "linux-arm64", "ALBW_SDL3_LIBDIR": str(sdl)})
+        self.assertEqual(out.strip(), str(sdl / "libSDL3.so.0"))
+
+    def test_gen_stubs_selected_sdl_missing(self):
+        """the folder pkg-config named has no libSDL3.so.0: an error, not another SDL3 from elsewhere"""
+        sdl = self.t / "empty"
+        sdl.mkdir()
+        r = subprocess.run([sys.executable, "-c", "import gen_stubs; gen_stubs._find('libSDL3.so.0')"], cwd=TOOLS,
+                           env=dict(os.environ, ALBW_ARCH="linux-arm64", ALBW_SDL3_LIBDIR=str(sdl)),
+                           capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn(str(sdl), r.stderr)
+
+    def test_other_arches_ignore_the_variable(self):
+        """ALBW_SDL3_LIBDIR is the Linux ARM64 link's: the x86 build keeps its own search (build/deps first)"""
+        sdl = self.t / "sdl"
+        write(sdl / "libSDL3.so.0", "")
+        out = gen_stubs_eval("print(repr(gen_stubs._sdl_dirs()))", {"ALBW_ARCH": "", "ALBW_SDL3_LIBDIR": str(sdl)})
+        self.assertNotIn(str(sdl), out)
+
+    def test_link_py_passes_its_selection(self):
+        """link.py takes its SDL3 flags and folder from sdl3_pkgconfig, links against that folder first and
+        hands it to gen_stubs.py"""
+        text = (Path(ROOT) / "tools" / "arm64" / "link.py").read_text()
+        for line in ("SDL_CFLAGS, SDL_LIBS, SDL_LIBDIR = sdl3_pkgconfig()",
+                     "os.environ['ALBW_SDL3_LIBDIR'] = SDL_LIBDIR", "'-L', SDL_LIBDIR, *SDL_LIBS"):
+            self.assertTrue(line in text, "link.py: no %r" % line)
+        self.assertFalse("['pkg-config'" in text, "link.py runs pkg-config itself")
+
+
 GOLDEN = Path(ROOT) / "tools" / "arm64" / "tests" / "golden"
 # the ARM32 frontend flags of tools/arm64/compile.py game_commands, minus the NDK sysroot (the golden
 # sources include only clang's own headers)

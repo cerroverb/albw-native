@@ -212,6 +212,18 @@ def frontend_sysroot(ndk):
             '-D__ANDROID__', '-D__ANDROID_API__=24', '-D__ANDROID_MIN_SDK_VERSION__=24']
 
 
+def sdl3_pkgconfig(pkg_config='pkg-config'):
+    """Linux ARM64: SDL3's compile flags, link flags and library folder, from one pkg-config. link.py links
+    against that folder first and tools/gen_stubs.py reads libSDL3 from it (ALBW_SDL3_LIBDIR): the stubs
+    and the link see the same SDL3 (PR #188 review F2)."""
+    def ask(what):
+        return subprocess.check_output([pkg_config, what, 'sdl3'], text=True)
+    libdir = ask('--variable=libdir').strip()
+    if not libdir:
+        raise RuntimeError(f'{pkg_config}: sdl3 names no libdir')
+    return ask('--cflags').split(), ask('--libs').split(), libdir
+
+
 def game_commands(source, output, ndk, llvm_bin, bridge, extra_flags=(), depfile=None):
     """The three commands that compile a game source (ARM32 frontend -> layout bridge -> llc), and
     their two intermediate files. depfile: the frontend also writes the files it read there (-MD)."""

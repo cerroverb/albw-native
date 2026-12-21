@@ -12,7 +12,7 @@ import sys
 import time
 
 from compile import (ROOT, HERE, build_bridge, compile_source, game_commands, input_record_matches,
-                     ndk_toolchain, retry_tools, write_input_record)
+                     ndk_toolchain, retry_tools, sdl3_pkgconfig, write_input_record)
 from data_fixups import rewrite
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -44,8 +44,9 @@ if LINUX:
     NATIVE_TARGET = ['--target=aarch64-linux-gnu']
     B = ROOT / 'build/arm64-linux'
     D = ROOT / 'build/decomp-linux-arm64'
-    SDL_CFLAGS = subprocess.check_output(['pkg-config', '--cflags', 'sdl3'], text=True).split()
-    SDL_LIBS = subprocess.check_output(['pkg-config', '--libs', 'sdl3'], text=True).split()
+    # one SDL3 for the compile, the link and the stubs (gen_stubs.py reads it from ALBW_SDL3_LIBDIR)
+    SDL_CFLAGS, SDL_LIBS, SDL_LIBDIR = sdl3_pkgconfig()
+    os.environ['ALBW_SDL3_LIBDIR'] = SDL_LIBDIR
     PLATFORM = ['native/platform/platform.c', 'native/platform/drmlease.c', 'native/platform/lease_touch.c',
                 'third_party/wayland/drm-lease-v1-protocol.c']
 else:
@@ -276,7 +277,7 @@ def main():
     marker.unlink(missing_ok=True)
     if LINUX:   # a position-dependent executable at the layout's game base: code and data below 2 GiB
         run([CC, '-fuse-ld=lld', '-no-pie', f'-Wl,--image-base={base}', '-Wl,--build-id=sha1', '-o', out,
-             *native, stubobj, gameobj, *SDL_LIBS, '-lm', '-lz', '-ldl', '-rdynamic',
+             *native, stubobj, gameobj, '-L', SDL_LIBDIR, *SDL_LIBS, '-lm', '-lz', '-ldl', '-rdynamic',
              *names, '-Wl,-Map=' + str(out) + '.map'])
     else:
         run([CC, '-shared', '-Wl,-Bsymbolic', '-Wl,-soname,libmain.so', '-Wl,-z,max-page-size=16384',

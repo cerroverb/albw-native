@@ -100,12 +100,23 @@ else:
         _DIRS += ["/usr/lib", "/lib"]   # Fedora / openSUSE: 32-bit in /usr/lib (64-bit on Arch)
 
 
+def _sdl_dirs():
+    """Where libSDL3 is read. ALBW_ARCH=linux-arm64: the one folder tools/arm64/link.py chose with pkg-config
+    and links against (ALBW_SDL3_LIBDIR), so the stubs never come from another SDL3 than the linked one
+    (PR #188 review F2); other builds, and gen_stubs.py run without it: _DIRS."""
+    chosen = os.environ.get("ALBW_SDL3_LIBDIR")
+    if os.environ.get("ALBW_ARCH") == "linux-arm64" and chosen:
+        return [chosen]
+    return _DIRS
+
+
 def _find(name):
-    for d in _DIRS:
+    dirs = _sdl_dirs() if name.startswith("libSDL3") else _DIRS
+    for d in dirs:
         p = os.path.join(d, name)
         if os.path.exists(p):
             return p
-    sys.exit("gen_stubs: %s not found in %s (32-bit library missing?)" % (name, ", ".join(_DIRS)))
+    sys.exit("gen_stubs: %s not found in %s (32-bit library missing?)" % (name, ", ".join(dirs)))
 
 
 def _system_libs():
