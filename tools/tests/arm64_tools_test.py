@@ -495,6 +495,119 @@ class LinuxStubs(unittest.TestCase):
         self.assertEqual(out.split(), ["/usr/lib", "/usr/lib/aarch64-linux-gnu", "/lib/aarch64-linux-gnu", "/usr/lib64"])
 
 
+def exe_layout():
+    sys.path.insert(0, os.path.join(ROOT, "tools", "arm64"))
+    import exe_layout as m   # noqa: E402  (tools/arm64/exe_layout.py)
+    return m
+
+
+LAYOUT_H = Path(ROOT) / "native" / "runtime" / "arm64_layout.h"
+READELF = """
+Elf file type is EXEC (Executable file)
+Entry point 0x66001000
+There are 4 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  PHDR           0x000040 0x0000000066000040 0x0000000066000040 0x0000e0 0x0000e0 R   0x8
+  LOAD           0x000000 0x0000000066000000 0x0000000066000000 0x000120 0x000120 R   0x10000
+  LOAD           0x000120 0x%016x 0x%016x 0x000010 0x%06x R E 0x10000
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
+"""
+
+
+class LinuxExeLayout(unittest.TestCase):
+    """tools/arm64/link.py, --arch linux-arm64: after the link, every LOAD segment of build/arm64-linux/albw
+    lies in runtime/arm64_layout.h's game range, below 2 GiB, as build_apk.sh checks libmain.so (game code
+    keeps addresses in 32-bit words; PR #188 review F5). Synthetic readelf listings, and small AArch64
+    executables when clang, ld.lld and llvm-readelf can make them."""
+
+    def setUp(self):
+        self.m = exe_layout()
+        self.base, self.span = self.m.game_range(LAYOUT_H.read_text())
+
+    def problems(self, vaddr, memsz):
+        return self.m.check(self.m.load_segments(READELF % (vaddr, vaddr, memsz)), self.base, self.span)
+
+    def test_game_range_read(self):
+        self.assertEqual((self.base, self.span), (0x66000000, 0x04000000))
+        self.assertLessEqual(self.base + self.span, self.m.LIMIT)
+
+    def test_segments_read(self):
+        self.assertEqual(self.m.load_segments(READELF % (0x66010000, 0x66010000, 0x20)),
+                         [(0x66000000, 0x120), (0x66010000, 0x20)])
+
+    def test_inside_accepted(self):
+        self.assertEqual(self.problems(0x66010000, 0x10), [])
+        self.assertEqual(self.problems(0x69FFFFF0, 0x10), [], "ending exactly at the range's end")
+
+    def test_past_the_range_refused(self):
+        self.assertTrue(self.problems(0x69FFFFF0, 0x20))
+
+    def test_above_2gib_refused(self):
+        self.assertTrue(self.problems(0x80000000, 0x10))
+        # whatever the header says: a layout whose range reaches past 2 GiB is refused too
+        self.assertTrue(self.m.check([(0x7FFF0000, 0x20000)], 0x7FFF0000, 0x10000000))
+
+    def test_below_the_range_refused(self):
+        self.assertTrue(self.problems(0x60000000, 0x10))
+
+    def test_no_load_segment_refused(self):
+        self.assertTrue(self.m.check([], self.base, self.span))
+
+    def test_link_py_checks_the_executable(self):
+        text = (Path(ROOT) / "tools" / "arm64" / "link.py").read_text()
+        self.assertTrue("exe_layout.check_executable(LLVM / 'llvm-readelf', out, layout)" in text,
+                        "link.py does not check the Linux executable's layout")
+
+
+def aarch64_exe_tools():
+    for t in ("clang", "ld.lld", "llvm-readelf"):
+        if not host_tool(t):
+            return "no %s" % t
+    return None
+
+
+@unittest.skipIf(os.name == "nt" or aarch64_exe_tools(), "AArch64 executables: %s" % aarch64_exe_tools())
+class LinuxExeLayoutElf(unittest.TestCase):
+    """the same check on real (tiny, freestanding) AArch64 executables linked as link.py links the game"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(self.tmp.name)
+        write(self.t / "exe.c", "#ifdef BIG\nchar big[0x04000000];\n#endif\n"
+                                "int data = 1;\nint start(void) { return data; }\n")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def exe(self, name, base, *flags):
+        out = self.t / name
+        subprocess.run([host_tool("clang"), "--target=aarch64-linux-gnu", "-ffreestanding", "-nostdlib", "-static",
+                        "-no-pie", "-fuse-ld=lld", "-O1", "-Wl,--image-base=%#x" % base, "-Wl,-e,start", *flags,
+                        str(self.t / "exe.c"), "-o", str(out)], check=True)
+        return out
+
+    def run_check(self, exe):
+        return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "arm64", "exe_layout.py"),
+                               host_tool("llvm-readelf"), str(exe), str(LAYOUT_H)], capture_output=True, text=True)
+
+    def test_at_the_game_base(self):
+        r = self.run_check(self.exe("ok", 0x66000000))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("fits the game range", r.stdout)
+
+    def test_too_big(self):
+        r = self.run_check(self.exe("big", 0x66000000, "-DBIG"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("game range", r.stderr)
+
+    def test_above_2gib(self):
+        r = self.run_check(self.exe("high", 0x90000000))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("2 GiB", r.stderr)
+
+
 GOLDEN = Path(ROOT) / "tools" / "arm64" / "tests" / "golden"
 # the ARM32 frontend flags of tools/arm64/compile.py game_commands, minus the NDK sysroot (the golden
 # sources include only clang's own headers)

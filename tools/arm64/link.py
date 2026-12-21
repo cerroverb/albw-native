@@ -14,6 +14,7 @@ import time
 from compile import (ROOT, HERE, build_bridge, compile_source, game_commands, input_record_matches,
                      ndk_toolchain, retry_tools, sdl3_pkgconfig, write_input_record)
 from data_fixups import rewrite
+import exe_layout  # (tools/arm64/exe_layout.py: the Linux executable's segments in the game range)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import buildcache  # noqa: E402  (tools/buildcache.py: the tree lock tools/link.sh and build_decomp.py take)
@@ -279,6 +280,8 @@ def main():
         run([CC, '-fuse-ld=lld', '-no-pie', f'-Wl,--image-base={base}', '-Wl,--build-id=sha1', '-o', out,
              *native, stubobj, gameobj, '-L', SDL_LIBDIR, *SDL_LIBS, '-lm', '-lz', '-ldl', '-rdynamic',
              *names, '-Wl,-Map=' + str(out) + '.map'])
+        # every LOAD segment in runtime/arm64_layout.h's game range, below 2 GiB (as build_apk.sh checks libmain.so)
+        exe_layout.check_executable(LLVM / 'llvm-readelf', out, layout)
     else:
         run([CC, '-shared', '-Wl,-Bsymbolic', '-Wl,-soname,libmain.so', '-Wl,-z,max-page-size=16384',
              f'-Wl,--image-base={base}', '-Wl,--build-id=sha1', '-o', out, *native, stubobj, gameobj,
