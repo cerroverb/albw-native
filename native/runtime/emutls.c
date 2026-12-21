@@ -22,9 +22,19 @@ static pthread_once_t g_once = PTHREAD_ONCE_INIT;
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static uintptr_t g_count;
 
-#ifdef __GLIBC__
-/* glibc clears every key before the thread-exit destructors run: keep the copies for later ones
- * (sdk/os.c thread_finished reads t_sched and t_ss) */
+/* glibc clears every key before the thread-exit destructors run: on Linux ARM64 keep the copies for later
+ * ones (sdk/os.c thread_finished reads t_sched and t_ss; without them the scheduler is never released and
+ * the game freezes). Only there: the Windows payload is compiled against glibc's headers too, but its keys
+ * are windows/loader.c's, and Android's bionic is not glibc (PR #188 review F3). A host test sets
+ * ALBW_EMUTLS_KEEP_AT_EXIT itself (native/runtime/test/emutls_exit_test.c, tools/run_host_tests.sh). */
+#ifndef ALBW_EMUTLS_KEEP_AT_EXIT
+#if defined(__aarch64__) && defined(__linux__) && defined(__GLIBC__) && !defined(ALBW_WINDOWS) && !defined(__ANDROID__)
+#define ALBW_EMUTLS_KEEP_AT_EXIT 1
+#else
+#define ALBW_EMUTLS_KEEP_AT_EXIT 0
+#endif
+#endif
+#if ALBW_EMUTLS_KEEP_AT_EXIT
 static void keep_copies(void *arr) { pthread_setspecific(g_key, arr); }
 static void make_key(void) { pthread_key_create(&g_key, keep_copies); }
 #else
