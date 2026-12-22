@@ -306,15 +306,18 @@ class LinuxSdl(unittest.TestCase):
 
     def test_pkgconfig_prefix_with_a_space(self):
         """pkg-config prints shell words: a space in the prefix is escaped (or quoted), not a separator"""
-        pc = self.t / "pkg-config"
-        write(pc, '#!/bin/sh\ncase "$*" in\n'
-                  "  '--cflags sdl3') printf '%s\\n' '-I/opt/my\\ sdl/include -D_REENTRANT' ;;\n"
-                  "  '--libs sdl3') printf '%s\\n' '-L\"/opt/my sdl/lib\" -lSDL3' ;;\n"
-                  "  '--variable=libdir sdl3') echo '/opt/my sdl/lib' ;;\n"
-                  '  *) exit 1 ;;\nesac\n')
-        os.chmod(pc, 0o755)
-        self.assertEqual(a64.sdl3_pkgconfig(str(pc)),
-                         (["-I/opt/my sdl/include", "-D_REENTRANT"], ["-L/opt/my sdl/lib", "-lSDL3"], "/opt/my sdl/lib"))
+        for libdir in ("/opt/my sdl/lib", "/opt/my\\ sdl/lib"):   # as it is; escaped (pkgconf 1.8)
+            with self.subTest(libdir=libdir):
+                pc = self.t / "pkg-config"
+                write(pc, '#!/bin/sh\ncase "$*" in\n'
+                          "  '--cflags sdl3') printf '%s\\n' '-I/opt/my\\ sdl/include -D_REENTRANT' ;;\n"
+                          "  '--libs sdl3') printf '%s\\n' '-L\"/opt/my sdl/lib\" -lSDL3' ;;\n"
+                          "  '--variable=libdir sdl3') printf '%s\\n' '" + libdir + "' ;;\n"
+                          '  *) exit 1 ;;\nesac\n')
+                os.chmod(pc, 0o755)
+                self.assertEqual(a64.sdl3_pkgconfig(str(pc)),
+                                 (["-I/opt/my sdl/include", "-D_REENTRANT"], ["-L/opt/my sdl/lib", "-lSDL3"],
+                                  "/opt/my sdl/lib"))
 
     def test_pkgconfig_no_libdir(self):
         pc = self.t / "pkg-config"
@@ -469,7 +472,18 @@ class HostPointers(unittest.TestCase):
         text = (Path(ROOT) / "tools" / "arm64" / "link.py").read_text()
         dirs = re.findall(r"'(\w+)'", re.search(r"^GAME_DIRS = \((.*?)\)", text, re.M | re.S).group(1))
         self.assertIn("compilefix", dirs)
-        return [p for d in dirs for ext in ("*.c", "*.h") for p in sorted((Path(ROOT) / "native" / d).glob(ext))]
+        # compiled natively (64-bit pointers), not through the bridge
+        native = re.findall(r"'(native/[\w/]+\.c)'", re.search(r"native_varargs = \{(.*?)\}", text, re.S).group(1))
+        self.assertTrue(native)
+        self.assertEqual([n for n in native if not (Path(ROOT) / n).is_file()], [])
+        return [p for d in dirs for ext in ("*.c", "*.h") for p in sorted((Path(ROOT) / "native" / d).glob(ext))
+                if p.relative_to(ROOT).as_posix() not in native]
+
+    def test_natively_compiled_overrides_exempt(self):
+        """link.py's native_varargs files keep 64-bit pointers: a host pointer there is no fault"""
+        names = {p.name for p in self.game_sources()}
+        self.assertNotIn("crt_thumb.c", names)
+        self.assertIn("func_003C854C.c", names)
 
     def test_game_sources(self):
         sources = self.game_sources()

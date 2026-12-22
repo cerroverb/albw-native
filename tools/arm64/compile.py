@@ -218,7 +218,8 @@ def sdl3_pkgconfig(pkg_config='pkg-config'):
     and the link see the same SDL3 (PR #188 review F2)."""
     def ask(what):
         return subprocess.check_output([pkg_config, what, 'sdl3'], text=True)
-    libdir = ask('--variable=libdir').strip()
+    # a space in it comes escaped from some pkg-configs (pkgconf 1.8) and as it is from others: both read as one path
+    libdir = ' '.join(shlex.split(ask('--variable=libdir')))
     if not libdir:
         raise RuntimeError(f'{pkg_config}: sdl3 names no libdir')
     return shlex.split(ask('--cflags')), shlex.split(ask('--libs')), libdir
