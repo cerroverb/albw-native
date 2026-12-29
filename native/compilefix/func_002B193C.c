@@ -1,5 +1,8 @@
 /* compilefix: USA 002B193C, the converted stage-2 text with y and z of the hit direction
- * (a vector returned in s0..s2 on ARM: BOOT_LOG 178). */
+ * (a vector returned in s0..s2 on ARM: BOOT_LOG 178).
+ * The launch of an enemy by the final blow, the sibling of 002B0D7C (native/gameplay). The enemy's virtual +0x68 takes (enemy,
+ * id, direction, frames*) and returns a factor in s0: EU 002B1970 add r3, sp, #4 ; 002B1988 blx r12 ; 002B1994 vmul s0, s0, s16.
+ * The text had left out the pointer and taken the strength itself for the factor (BOOT_LOG 243). */
 #include "ghidra_types.h"
 
 extern int func_00115C70(float *param_1,float *param_2,float *param_3);
@@ -99,13 +102,13 @@ LAB_002b1ad4:
     bVar13 = true;
   }
   local_64 = (uint)*(byte *)(param_1 + 0x247);
-  (**(code **)(*piVar4 + 0x68))(piVar4,param_2,param_1 + 0xec);
+  fVar16 = ((float (*)(int *,int,int,uint *))*(code **)(*piVar4 + 0x68))(piVar4,param_2,param_1 + 0xec,&local_64);
   fStack_50 = *(float *)(param_1 + 0x24c);
   if (local_64 == 0) {
     local_64 = 1;
   }
   *(ushort *)(param_1 + 0x38) = *(ushort *)(param_1 + 0x38) | 1;
-  fVar18 = fparam_0 * fVar18 * fStack_50;
+  fVar18 = fVar16 * fVar18 * fStack_50;
   if (bVar13) {
     fVar18 = fRam002b1d4c;
   }
@@ -121,7 +124,7 @@ LAB_002b1ad4:
     fVar15 = *(float *)(param_1 + 0x250);
   }
   fVar20 = DAT_002b1d50;
-  pfVar5 = func_00115D70((float *)(param_1 + 0x20c),&local_54,fVar15);
+  pfVar5 = (float *)func_00115D70((float *)(param_1 + 0x20c),&local_54,fVar15);
   if (bVar13) {
     if (!bVar11) {
       pfVar5 = (float *)(uint)*(byte *)(param_1 + 0x110);

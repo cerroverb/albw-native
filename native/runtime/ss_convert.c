@@ -378,8 +378,10 @@ static int parse_body(const uint8_t *p, size_t n, const Lay *L, Parse *ps, char 
         if (tag == TAG('S', 'Y', 'M', 'S')) { ps->syms = d; ps->syms_n = len; continue; }
         if (tag == TAG('R', 'O', 'D', 'A')) { ps->roda = d; ps->roda_n = len; continue; }
         if (tag == TAG('C', 'O', 'D', 'E')) { ps->code = d; ps->code_n = len; continue; }
-        /* VRAM holds pixels; the small structured records may hold return addresses (contexts) */
-        int pol = tag == TAG('V', 'R', 'A', 'M') ? P_SKIP
+        /* VRAM holds pixels; the small structured records may hold return addresses (contexts). The renderer's op pool
+           (render_pool_export) is no array of words: its records are packed without alignment, so a word here is a piece
+           of two fields, and none of their addresses is one of the program (BOOT_LOG 244) */
+        int pol = tag == TAG('V', 'R', 'A', 'M') || tag == TAG('P', 'O', 'O', 'L') ? P_SKIP
                 : (tag == TAG('M', 'T', 'L', 'S') || tag == TAG('O', 'S', 'K', '1')) ? P_STACK : P_HEAP;
         ADD_BLOB(at, len, pol, 0, tag);
     }

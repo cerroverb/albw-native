@@ -27,7 +27,7 @@ how, and the BOOT_LOG / PR / issue ref). Current release & issue summary:
 - [x] Specialized fragment programs, binary program cache & startup prewarm (PR #17, #45, #49)
 - [x] HD texture packs (Citra / Azahar new-hash format) with async off-thread PNG decoding (v0.2.13, v0.3.0)
 - [ ] Fog follow-ups from PR #73: `003CBF44` init-time default `gr` block raw fog-off pair & multi-LUT save-state registry (issue #74)
-- [ ] Dungeon map floor selector labels (`5F`, `4F`, `3F`, …) blank on bottom screen (issue #75)
+- [x] Dungeon map floor selector labels (`5F`, `4F`, `3F`, …) drawn (issue #75, BOOT_LOG 243)
 - [ ] Fairy revive / death blackout circle closes too far and blanks out the whole screen (issue #68)
 - [ ] Misc graphical bugs: underground Buzz Blobs, cut signs/scarecrow vanishing, intermittent Item/Gear rupee-digit glitch, corner merge split, Lorule fissure invert effect (issue #70)
 - [ ] Fire Rod ball colour (still dark olive instead of orange; needs a Fire Rod save state)

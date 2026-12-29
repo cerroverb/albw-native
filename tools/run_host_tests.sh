@@ -1852,6 +1852,20 @@ suite_gameplay() {
     done
     run_gp64 lost_result -Idecomp/include -include native/include/gptr.h -Inative/compilefix "$G/test/lost_result_test.c" \
         "${SRC[@]}" || return 1
+    SRC=()
+    for f in 004762C4 003B1740 003B2718 003B8C28 003B99B8 00490CD0 0055DA84 0055DB00 0040A588; do
+        python3 tools/ptr32.py --native native/compilefix/func_$f.c "$P/func_$f.c" || return 1
+        SRC+=("$P/func_$f.c")
+    done
+    run_gp64 dropped_args -Idecomp/include -include native/include/gptr.h -Inative/compilefix -Wl,--defsym,DAT_00000009=9 \
+        "$G/test/dropped_args_test.c" "${SRC[@]}" || return 1
+    SRC=()
+    for f in 003B1998 003B2F7C 003B4108 003B7F94 003BEF58 003C3BC4 00428F60 002B193C; do
+        python3 tools/ptr32.py --native native/compilefix/func_$f.c "$P/func_$f.c" || return 1
+        SRC+=("$P/func_$f.c")
+    done
+    run_gp64 forwarded_args -Idecomp/include -include native/include/gptr.h -Inative/compilefix "$G/test/forwarded_args_test.c" \
+        "${SRC[@]}" "$G/func_00115C70.c" "$G/func_00115D70.c" "$G/func_00115DC8.c" || return 1
 }
 
 # --- 9. native/hot tests ---

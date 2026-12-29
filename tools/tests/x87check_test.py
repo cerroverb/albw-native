@@ -24,6 +24,7 @@ float func_00000001(float x) {
 float func_00000002(int which, float x)
 {
 }
+// no comment starts here: native/*
 float func_00000003(void) {
 }
 float func_00000005(void) {
@@ -32,12 +33,24 @@ static float helper(int a) {
 }
 void func_00000008(void) {
 }
+const char *pattern = "native/*";
 void albw_example(int which)
 {
 }
 /* no definition, only words about one, as made by
 void func_00000002(int which, float x) {
  */
+/*/ nor here: this sign opens a comment, it does not close one
+void func_00000001(float x) {
+ */
+// nor in a line that goes on \\
+void func_00000005(void) {
+const char *link = R"("http://example")"; /* a raw string (C++) ends where it says
+void func_00000002(int which, float x) {
+ */
+const char *text = u8R"x(what it holds is no definition: ")
+void func_00000003(void) {
+)x";
 """
 DECOMP = """
 void func_00000003(void)

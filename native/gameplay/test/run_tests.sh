@@ -65,6 +65,14 @@ P32=1 run lost_result -Idecomp/include $G/test/lost_result_test.c native/compile
 P32=1 run rtclear -Idecomp/include $G/test/rtclear_test.c native/game/func_002FF4C0.c
 P32=1 run indirect_args -Idecomp/include $G/test/indirect_args_test.c native/compilefix/func_003103B4.c \
     native/robust/func_00625804.c native/robust/func_0060BC9C.c native/robust/func_0063A680.c
+P32=1 run dropped_args -Idecomp/include -Wl,--defsym,DAT_00000009=9 $G/test/dropped_args_test.c \
+    native/compilefix/func_004762C4.c native/compilefix/func_003B1740.c native/compilefix/func_003B2718.c \
+    native/compilefix/func_003B8C28.c native/compilefix/func_003B99B8.c native/compilefix/func_00490CD0.c \
+    native/compilefix/func_0055DA84.c native/compilefix/func_0055DB00.c native/compilefix/func_0040A588.c
+P32=1 run forwarded_args -Idecomp/include $G/test/forwarded_args_test.c native/compilefix/func_003B1998.c \
+    native/compilefix/func_003B2F7C.c native/compilefix/func_003B4108.c native/compilefix/func_003B7F94.c \
+    native/compilefix/func_003BEF58.c native/compilefix/func_003C3BC4.c native/compilefix/func_00428F60.c \
+    native/compilefix/func_002B193C.c $G/func_00115C70.c $G/func_00115D70.c $G/func_00115DC8.c
 # #175 / BOOT_LOG 236: a decomp object exporting a thunk as a weak alias of a stale local copy of its target
 # (tools/build_decomp.py's flags and objcopy steps for that job), linked with the native/compilefix files of
 # both addresses that exist.   thunk_alias NAME SNAPSHOT_SOURCE TARGET THUNK TEST

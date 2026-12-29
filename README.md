@@ -587,7 +587,7 @@ the pause menu in eight languages and QoL features, Wayland + X11 automatic fall
 Steam Desktop Mode overlay support. Android: a 32-bit APK since v0.6.1 and, new in v0.8.0, an experimental ARM64 build
 (see [Android](#android) for the APKs of v0.8.0).
 
-Known problems: blank dungeon-map floor number labels (#75); fairy-revive blackout circle (#68);
+Known problems: fairy-revive blackout circle (#68);
 short splash sound effects (#63); miscellaneous minor visual bugs (#70); and PICA fog follow-ups
 (#74). Full details: [STATUS.md](STATUS.md) and [MISSING.md](MISSING.md).
 Please report what you find.

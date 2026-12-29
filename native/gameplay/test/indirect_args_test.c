@@ -12,13 +12,13 @@
  * sources are built from tools/ptr32.py --native output, as tools/link64.sh builds them
  * (native/gameplay/test/run_tests.sh), and the vtable / actor words next to the ones the code reads
  * hold non-zero sentinels, so an 8-byte read of a 4-byte game word gives a wrong pointer.
- * A dropped third argument reads whatever the caller left behind: poison() fills the stack below
- * the caller and returns a non-zero rdx (struct in rax:rdx on x86-64) right before every call, so
- * the stale value is never the expected 0 / -1 on either width. */
+ * A dropped third argument reads whatever the caller left behind: poison() (poison.h) runs right
+ * before every call, so the stale value is never the expected 0 / -1 on either width. */
 #include <stdio.h>
 #include <string.h>
 #include "gameplay.h"
 #include "lowmem.h"
+#include "poison.h"
 
 uint32_t func_003103B4(int *param_1);
 uint32_t func_00625804(char *self);
@@ -28,15 +28,6 @@ static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
 #define W(p) ((uint32_t)(uintptr_t)(p))
 #define SENT 0xC1C1C1C1u   /* a word next to one the code reads: never a valid pointer */
-#define POISON 0x5EEDF00Du
-
-struct poison2 { uint64_t a, b; };
-static __attribute__((noinline)) struct poison2 poison(void) {
-    volatile uint32_t pad[1024];
-    for (int i = 0; i < 1024; i++) pad[i] = POISON;
-    struct poison2 r = { pad[0], ((uint64_t)pad[1] << 32) | pad[2] };
-    return r;
-}
 
 /* the vtable +0xAC receivers, each with its caller's function type (003103B4: albw_anim_fn, the
  * walk template: albw_npc_anim_fn), and the +0x98 tail target */

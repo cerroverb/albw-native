@@ -97,11 +97,13 @@ A relink moves code and native statics. Loading a state of another build rewrite
   section list and symbol table, its .rodata, and the code of every function with a return address on
   a saved stack (~2 MB compressed).
 - Words pointing into the old binary are mapped to the same symbol + offset here (locals by source
-  file + name). Heap-like parts (game heap, arena, renderer pools, statics) hold asset bytes that hit
+  file + name). Heap-like parts (game heap, arena, statics) hold asset bytes that hit
   the binary's range by chance, so there only exact function starts, saved statics and .rodata
   objects / string starts count; stacks and register contexts also map return addresses, when the
   function is unchanged (same size; differences only in relocated operands). String literals are
   matched by their bytes.
+- The renderer's op pool (`POOL`) is taken over as it is: its records are packed without alignment and
+  none of their addresses points into the program (BOOT_LOG 244). VRAM too.
 - Static data moves symbol by symbol into this build's ranges; the fixed game data and the named
   ranges (sound voices) move whole.
 - `frame_point_tail()` (`albw_ss_fp_tail`, logged as `ret-fp-tail`) runs before `same_code()` so

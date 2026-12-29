@@ -51,13 +51,19 @@ def declared_returns(report='build/decomp/report.json'):
         pass
     rx = re.compile(r'^[ \t]*(?:extern\s+"C"\s+)?([A-Za-z_][\w \t\*]*?)\s*\b([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{', re.M)
 
+    # a raw string (C++, any R"x(...)x"), a string, a character, a comment
+    token = re.compile(r'(?<!\w)(?:u8|[uUL])?R"([^()\\\s]{0,16})\(.*?\)\1"|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?(?:\*/|\Z)', re.S)
+
     def kinds(files, names):
         out = {}
         for f in files:
             try: t = open(f, errors='replace').read()
             except OSError: continue
+            t = t.replace('\\\n', '')      # a line that ends in a backslash goes on in the next
+            words_only = None               # the comments and the strings; read once a file has a match
             for m in rx.finditer(t):
-                if t.rfind('/*', 0, m.start(1)) > t.rfind('*/', 0, m.start(1)): continue    # words in a comment
+                if words_only is None: words_only = [c.span() for c in token.finditer(t)] if '/*' in t or 'R"' in t else []
+                if any(a < m.start(1) < b for a, b in words_only): continue
                 words = m.group(1).split()
                 ret = words[-1] if words else ''
                 if 'static' in words or ret in KEYWORDS or m.group(2) in KEYWORDS or not names(m.group(2)): continue

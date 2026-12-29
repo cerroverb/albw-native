@@ -245,7 +245,6 @@ memory budget for the full 4K pack.
 | #110 | Ravio's item symbol shows the wrong icon with the 4K texture pack | Texture-pack only |
 | #100 | Walked into a wall | Reported 2026-12-10 with screenshots; not yet reproduced; retest on v0.7.0 requested 2026-12-20 |
 | #102 | Renderer GL-failure-path follow-ups (frame-interpolation Phase 0 review) | Review follow-ups |
-| #75 | Dungeon map floor selector labels (`5F`, `4F`, `3F`, …) blank on bottom screen | Button frames and Link's head icon draw, text labels missing (verified vs Azahar) |
 | #68 | Fairy revive / death blackout circle blanks out the whole screen | Circle closes too far instead of leaving Link visible |
 | #63 | Water entry / exit splash sound effects cut off short | Audio / SFX |
 | #70 | Misc graphical bugs | Buzz Blobs visible underground before pop-out; cut signs/scarecrow vanish abruptly; intermittent Item/Gear button rupee-digit glitch; corner merge split; Lorule fissure invert effect; cracks not shown on the map |
@@ -321,5 +320,5 @@ The order follows [Road to 1.0](#road-to-10); feature requests wait until after 
    a non-ASCII Windows account smoke run.
 4. The low-end floor: measure an N5100-class PC and one budget phone, publish the numbers (#184, #117).
 5. Portable mode: a test that runs the game and proves nothing is written outside `albw-data`.
-6. Remaining bugs (#75, #68, #63, #70, #74), the paused Tower of Hera floating-block merge camera and
+6. Remaining bugs (#68, #63, #70, #74), the paused Tower of Hera floating-block merge camera and
    other visual polish.

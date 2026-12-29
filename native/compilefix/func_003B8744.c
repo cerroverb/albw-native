@@ -1,6 +1,7 @@
 /* USA 003B8744 <- EU 003B8720 (stage-2 Ghidra text) with a dropped indirect-call argument restored
  * (CLASS indirect call dropped arg, BOOT_LOG 129): vtable +0x138 (state change) takes (this, state, 1); at
- * the site Ghidra printed as (param_1,1) the ARM sets r2 = 1; mov r1, r2 (scratchpad vsite.py check). */
+ * the site Ghidra printed as (param_1,1) the ARM sets r2 = 1; mov r1, r2 (scratchpad vsite.py check). The same for
+ * state 2 (EU 003B8AD4 mov r2, #1 ; 003B8AE8 blx r3; BOOT_LOG 243). */
 #include "ghidra_types.h"
 
 extern int func_00111A64(uint *param_1);
@@ -143,7 +144,7 @@ undefined4 func_003B8744(int *param_1)
         if ((*(uint *)(param_1[0x12] + 0x938) & 0x40) == 0) {
           bVar8 = func_0039699C((int *)(param_1[0x12] + 0xb48));
           if (bVar8) {
-            (**(code **)(*param_1 + 0x138))(param_1,2);
+            (**(code **)(*param_1 + 0x138))(param_1,2,1);
             param_1[0x13] = 0;
             iVar7 = param_1[0x12];
             *(undefined1 *)(iVar7 + 0x935) = 3;

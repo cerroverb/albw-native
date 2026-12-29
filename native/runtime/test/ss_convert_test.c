@@ -425,11 +425,34 @@ static void test_frame_operands(void) {
     memcpy(n, sub_esp, 16); n[9] = 0x55;
     CHECK_EQ(same_code(NULL, sub_esp, n, 16), 1, "a call target moved");
 }
+
+/* which sections of a state are searched for addresses of the old program. The renderer's op pool must not be: its
+ * records are packed without alignment, so a word there is a piece of two fields; v0.8.0's states had 300 to 400
+ * such words changed by a build whose data had moved, one of them a record's length ("damaged state (renderer)") */
+static void test_sections(void) {
+    static uint8_t b[256];
+    static Parse ps;
+    static const struct { char tag[5]; int pol; } S[] = {
+        {"MEM0", P_HEAP}, {"VRAM", P_SKIP}, {"ARNA", P_HEAP}, {"POOL", P_SKIP}, {"LSID", P_HEAP}, {"OSK1", P_STACK}};
+    const Lay L = {1, 8, 0, 4, 8, 0, 4, 4};              /* a main thread's record: its stack's length and address */
+    const uint32_t head[] = {TAG('M', 'A', 'I', 'N'), 4, 0x5000, 0x11111111}, words[] = {8, 0x09000100, 0x09001000};
+    size_t n = sizeof head;
+    char why[160] = "";
+    memcpy(b, head, sizeof head);
+    for (unsigned i = 0; i < sizeof S / sizeof *S; i++) {
+        uint32_t tag = TAG(S[i].tag[0], S[i].tag[1], S[i].tag[2], S[i].tag[3]);
+        memcpy(b + n, &tag, 4); memcpy(b + n + 4, words, sizeof words); n += 4 + sizeof words;
+    }
+    CHECK_EQ(parse_body(b, n, &L, &ps, why, sizeof why), 0, why);
+    CHECK_EQ(ps.n, 2 + sizeof S / sizeof *S, "parts of the state");
+    for (unsigned i = 0; i < sizeof S / sizeof *S && (int)i + 2 < ps.n; i++) CHECK_EQ(ps.b[i + 2].pol, S[i].pol, S[i].tag);
+}
 #endif
 
 int main(void) {
 #if UINTPTR_MAX == 0xFFFFFFFFu
     test_frame_operands();
+    test_sections();
 #endif
     test_tables(0);
     test_tables(1);
