@@ -17,35 +17,88 @@ Indirect (virtual) calls are not covered.  The report lists the source-level mis
 Machine-code rules (no debug info in the decomp objects):
   callee returns float <=> an x87 load (fld*/fild*) is still on the stack at one of its rets
   caller takes a float <=> an x87 pop (fstp*/fistp*/ffreep/fxch/f*comip) follows the call before
-                           the next call/jmp/ret
+                           the next call/jmp/ret, or the caller itself returns a float (its linked source
+                           says so, or some caller uses its result) and the value is still there at one of
+                           its rets, jumps followed: the compiler lets the returns of a function share one
+                           exit (`call acosf; jmp exit`). Taken for a leak, such a result was popped and the
+                           caller returned NaN (BOOT_LOG 242: 004D89B8, 00569264, 00590B1C; 004FA13C, whose
+                           weak decomp copy says void)
 UNDER (caller pops, callee pushed nothing) is reported only: with an otherwise empty x87 stack
 the masked underflow just yields a NaN value (that is a real bug when the ARM callee does return
 a float in s0, e.g. returns-this functions whose __impl lost the float)."""
 import re, subprocess, sys, collections, struct
 
 POP = ('fstp', 'fistp', 'fisttp', 'ffreep', 'fxch', 'fucomip', 'fcomip')
+ARITH_POP = ('faddp', 'fmulp', 'fsubp', 'fsubrp', 'fdivp', 'fdivrp', 'fcomp', 'fucomp', 'fyl2x', 'fpatan')
 
 
-def declared_non_float_functions(report='build/decomp/report.json'):
-    """func_XXXXXXXX defined in a linked decomp source (or a native C file) with a non-float return."""
+FLOATS = ('float', 'f32', 'double')
+KEYWORDS = ('if', 'for', 'while', 'switch', 'return', 'sizeof', 'else', 'do')
+
+
+def declared_returns(report='build/decomp/report.json'):
+    """(names, names): what the linked sources define with a float return, and what they define with another one.
+    A native definition decides over the decomp's weak copy of the same function. Static functions are left out: clang
+    gives them its own calling convention (float in xmm0, arguments in registers), so no call of one leaks and none
+    may go through an adapter."""
     import json, os, glob
-    out, srcs = set(), []
+    srcs = []
     try:
         for o in json.load(open(report))['objects']:
             m = re.search(r'/obj/(.+?\.(?:cpp|c))\.final\.o$', o)
             if m: srcs.append(os.path.join(os.path.dirname(report), m.group(1)))
     except OSError:
         pass
-    srcs += glob.glob('native/*/func_*.c')
-    rx = re.compile(r'^[ \t]*(?:extern\s+"C"\s+)?(?:static\s+)?([A-Za-z_][\w \t\*]*?)\s*\b(func_[0-9A-F]{8})\s*\([^;{]*\)\s*\{', re.M)
-    for f in srcs:
-        try: t = open(f, errors='replace').read()
-        except OSError: continue
-        for m in rx.finditer(t):
-            ret = m.group(1).split()[-1] if m.group(1).split() else ''
-            if ret not in ('float', 'f32', 'double'):
-                out.add(m.group(2))
-    return out
+    rx = re.compile(r'^[ \t]*(?:extern\s+"C"\s+)?([A-Za-z_][\w \t\*]*?)\s*\b([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{', re.M)
+
+    def kinds(files, names):
+        out = {}
+        for f in files:
+            try: t = open(f, errors='replace').read()
+            except OSError: continue
+            for m in rx.finditer(t):
+                if t.rfind('/*', 0, m.start(1)) > t.rfind('*/', 0, m.start(1)): continue    # words in a comment
+                words = m.group(1).split()
+                ret = words[-1] if words else ''
+                if 'static' in words or ret in KEYWORDS or m.group(2) in KEYWORDS or not names(m.group(2)): continue
+                out.setdefault(m.group(2), set()).add(ret in FLOATS)
+        return out
+    is_func = re.compile(r'func_[0-9A-F]{8}$').match
+    kind = kinds(srcs, is_func)
+    kind.update(kinds(sorted(glob.glob('native/*/*.c')), lambda n: True))
+    # (a name with both kinds: no float function; another name than func_XXXXXXXX can be two functions, not decided)
+    return ({n for n, k in kind.items() if k == {True}},
+            {n for n, k in kind.items() if k == {False} or False in k and is_func(n)})
+
+
+def reaches_ret(ins, i):
+    """is the float the call at ins[i] left still on the x87 stack at a ret, on some path through the function?"""
+    at = {a: k for k, (a, _, _) in enumerate(ins)}
+    todo, seen = [(i + 1, 1)], set()
+    while todo:
+        k, depth = todo.pop()
+        while k < len(ins) and (k, depth) not in seen:
+            seen.add((k, depth))
+            _, op, arg = ins[k]
+            if op.startswith('ret'):
+                if depth == 1: return True
+                break
+            if op.startswith(('call', 'fxch')): break
+            if op.startswith(('fld', 'fild')) and not op.startswith(('fldcw', 'fldenv')): depth += 1
+            elif op.startswith(POP + ARITH_POP):
+                depth -= 2 if op in ('fcompp', 'fucompp') else 1
+                if depth <= 0: break
+            if depth > 8: break     # the x87 has eight registers: not a path the program takes (and the walk has to end)
+            if op.startswith('j'):
+                m = re.match(r'^([0-9a-f]+)\b', arg)
+                t = at.get(int(m.group(1), 16)) if m else None
+                if op.startswith('jmp'):
+                    if t is None: break
+                    k = t
+                    continue
+                if t is not None: todo.append((t, depth))
+            k += 1
+    return False
 
 
 def analyse(binary):
@@ -92,16 +145,37 @@ def analyse(binary):
                 # fldcw / fldenv load control state, not a value (native/runtime/x87guard.c)
                 if op2.startswith(('fld', 'fild')) and not op2.startswith(('fldcw', 'fldenv')): return True
         return False
+    # whose result some caller stores or compares: float functions whatever their sources call them (matched C++ sources
+    # define some as f_XXXXXXXX), if they have a float to return: one of a known float function that reaches a ret counts,
+    # whatever the other returns come from (`c ? func_X(a) : cosf(a)`)
+    used = set()
+    for ins in funcs.values():
+        for i, (_, op, arg) in enumerate(ins):
+            m = re.match(r'^[0-9a-f]+ <([^>+]+)>$', arg) if op.startswith('call') else None
+            if not m: continue
+            for _, op2, arg2 in ins[i + 1:i + 40]:
+                if op2.startswith(('call', 'j', 'ret', 'fld', 'fild')): break
+                if op2.startswith(POP):
+                    if arg2 != '%st(0)': used.add(m.group(1))
+                    break
+    def hands_on(ins, known):
+        for i, (_, op, arg) in enumerate(ins):
+            m = re.match(r'^[0-9a-f]+ <([^>+]+)>$', arg) if op.startswith('call') else None
+            if m and m.group(1) in known and reaches_ret(ins, i): return True
+        return False
     # declared return types from the linked sources: a function defined with a non-float return
     # never returns a float, even when its last call before `ret` is to a float-returning
     # function (matched sources that declare that callee void: 0048B5D4 / 004D7F70 -> 00115154,
     # the result was left on the x87 stack, boot stop 95b)
-    declared_nonfloat = declared_non_float_functions()
-    rets_float = set()
+    declared_float, declared_nonfloat = declared_returns()
+    declared_float &= set(funcs)
+    rets_float = set(declared_float)
     while True:
-        new = {f for f, ins in funcs.items() if f not in declared_nonfloat and returns_float(ins, rets_float)}
+        new = declared_float | {f for f, ins in funcs.items() if f not in declared_nonfloat and
+                                (returns_float(ins, rets_float) or f in used and hands_on(ins, rets_float))}
         if new == rets_float: break
         rets_float = new
+    returned = declared_float | (rets_float & used)
     leak, under = [], []
     for f, ins in funcs.items():
         for i, (addr, op, arg) in enumerate(ins):
@@ -114,6 +188,7 @@ def analyse(binary):
                 if op2.startswith('ret'): passes = f in rets_float; break
                 if op2.startswith(('call', 'jmp')): break
                 if op2.startswith(POP): pops = True; break
+            if not pops and not passes: passes = f in returned and reaches_ret(ins, i)
             # (a float function returning its callee's st(0) passes it on: not a leak)
             if callee in rets_float and not pops and not passes: leak.append((f, callee, addr))
             if callee not in rets_float and pops and '@' not in callee: under.append((f, callee, addr))

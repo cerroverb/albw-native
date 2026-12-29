@@ -424,7 +424,7 @@ link_key() {
         --files-from $B/.cache/native_objs.txt --file $B/native/stubs.o --file $B/albw_game.o \
         --str "$OUT|${MFLAGS[*]}|${LDSAN[*]}|$SDL|${NAMES[*]}|x87=$X87" \
         --str "$(clang "${MFLAGS[@]}" -no-pie "${LDSAN[@]}" -### -o "$OUT" $B/native/stubs.o 2>&1)" \
-        --map-loads "$OUT.map" --file $DEC/report.json --tree $DEC --glob 'native/*/func_*.c' \
+        --map-loads "$OUT.map" --file $DEC/report.json --tree $DEC --glob 'native/*/*.c' \
         --env LIBRARY_PATH --env COMPILER_PATH --env GCC_EXEC_PREFIX --env LDEMULATION --env LD_RUN_PATH \
         --tool clang --tool ld --tool objdump --tool nm --tool llvm-readelf
 }

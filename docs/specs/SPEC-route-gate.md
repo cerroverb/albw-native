@@ -438,6 +438,12 @@ WSL (Ryzen 7 5800X3D), Mesa 25.2.8 llvmpipe (LLVM 20.1.2), branch `route-gate` b
 
 No run landed in class B or later: the host load stayed at 2 to 9 (the SPEC's B run was at 15 to 30).
 
+**`vane` was rebaselined in PR #216** (BOOT_LOG 242), an intended picture change: class A is `f3d8efc666`; 656 of the
+14,105 lines differ from the old A. Link looks at what is next to him (at 9963 and from 12514 to 12951; some frames after
+that differ too), and the map names the new weather vane ("Your House", bottom screen, 13320 to 13504). With these two fixes undone in the running game, the new program gave the old A, `873c6dcef3`, to the last line. The
+old A and B are off the list, so that their pictures do not pass any more; a timing class of the new pictures (the old B's
+counterpart) will show up as UNDECIDED once. The first 7001 lines, `r7000`, did not change.
+
 Wall time: vane 421 to 428 s, r7000 206 to 209 s, ss 196 to 198 s, ssfresh 39 s, death 153 s (to the
 crash), death_quit 200 to 206 s, ssstress 214 to 295 s; `check all` about 25 minutes.
 

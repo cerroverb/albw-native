@@ -282,7 +282,7 @@ PY
         tools/tests/stack_arg_hazard.py tools/tests/pmf_snapshot_test.py tools/tests/ghidra_alt_test.py \
         tools/tests/test_ctor_sweep.py tools/indirect_args_scan.py tools/tests/test_indirect_args_scan.py \
         tools/contact_sheet.py tools/tests/contact_sheet_test.py tools/route_gate.py tools/save_compare.py \
-        tools/tests/route_gate_test.py <<'PY' || return 1
+        tools/tests/route_gate_test.py tools/x87check.py tools/tests/x87check_test.py <<'PY' || return 1
 import os, py_compile, sys
 tmp = sys.argv[1]
 for i, src in enumerate(sys.argv[2:]):
@@ -1694,6 +1694,9 @@ suite_decomp_tools() {
     [[ ${PIPESTATUS[0]} -eq 0 ]] || return 1
     # which functions return a bool with junk above %al, and the adapter for them (GitHub #151)
     python3 tools/tests/bool_returns_test.py 2>&1 | tail -12
+    [[ ${PIPESTATUS[0]} -eq 0 ]] || return 1
+    # i386: which calls leave a float on the x87 stack, and which hand it on (BOOT_LOG 241)
+    python3 tools/tests/x87check_test.py 2>&1 | tail -12
     [[ ${PIPESTATUS[0]} -eq 0 ]]
 }
 
@@ -1836,6 +1839,19 @@ suite_gameplay() {
     python3 tools/ptr32.py --native native/game/func_002FF4C0.c "$P/func_002FF4C0.c" || return 1
     run_gp64 rtclear -Idecomp/include -include native/include/gptr.h -Inative/game "$G/test/rtclear_test.c" \
         "$P/func_002FF4C0.c" || return 1
+    for f in lost_values func_002500F4 func_00408C50 func_00408E40; do
+        python3 tools/ptr32.py --native native/compilefix/$f.c "$P/$f.c" || return 1
+    done
+    run_gp64 lost_value -Idecomp/include -include native/include/gptr.h -Inative/compilefix "$G/test/lost_value_test.c" \
+        "$P/lost_values.c" "$P/func_002500F4.c" "$P/func_00408C50.c" "$P/func_00408E40.c" "$G/func_00115C54.c" \
+        "$G/func_00115C70.c" "$G/func_00115D70.c" "$G/func_00115DC8.c" || return 1
+    SRC=()
+    for f in 00590570 00587970 00587A78 00587BE0 00587CE8 00587DDC 00587EB4 0034D780 00554D78 0050E4E8 0050ECC8; do
+        python3 tools/ptr32.py --native native/compilefix/func_$f.c "$P/func_$f.c" || return 1
+        SRC+=("$P/func_$f.c")
+    done
+    run_gp64 lost_result -Idecomp/include -include native/include/gptr.h -Inative/compilefix "$G/test/lost_result_test.c" \
+        "${SRC[@]}" || return 1
 }
 
 # --- 9. native/hot tests ---

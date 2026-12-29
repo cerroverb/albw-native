@@ -1,6 +1,9 @@
 /* compilefix: USA 00408C50, from the Ghidra text with 2 cast(s) fixed: the word param_5[8] is an integer count compared with an integer local, read through a float VALUE conversion (small counts became 0).
  * Same class as 0032F024 (BOOT_LOG 160ar): an integer word read through a float * parameter must be
- * taken by its bits (ALBW_AS_U32), not converted by value. */
+ * taken by its bits (ALBW_AS_U32), not converted by value.
+ * Fixed (BOOT_LOG 241): it has six arguments. The flags and the output block are the two stack words (EU 00408C50
+ * ldrd r4, r5, [sp, #96]); r3, the sound's id, is not used. The text had five, so on i386 the id was taken for the flags and
+ * the flags for the output pointer. Not seen in the game: its own calculator (002569FC) takes the place of this default. */
 #include "ghidra_types.h"
 
 extern int func_004098FC(undefined4 param_1,int param_2,undefined4 param_3,float *param_4,float fparam_0);
@@ -17,7 +20,7 @@ extern float DAT_00408e1c;
 /* WARNING: Variable defined which should be unmapped: objStack_60 */
 /* WARNING: Variable defined which should be unmapped: objStack_5c */
 
-void func_00408C50(int param_1,int param_2,float *param_3,uint param_4,float *param_5)
+void func_00408C50(int param_1,int param_2,float *param_3,undefined4 sound,uint param_4,float *param_5)
 
 {
   uint auVar1 [1];
@@ -97,7 +100,7 @@ void func_00408C50(int param_1,int param_2,float *param_3,uint param_4,float *pa
         param_5[1] = local_34[0];
       }
       if ((param_4 & 0x10) != 0) {
-        func_004098FC(param_2,(int)pfVar3,param_3,(float *)objStack_60,ALBW_AS_F32((uVar4 >> 0x20)));
+        func_004098FC(param_2,(int)pfVar3,(int)param_3,(float *)objStack_60,ALBW_AS_F32((uVar4 >> 0x20)));
         param_5[7] = *(float *)(param_2 + 0x28);
         auVar1[0] = objStack_60[0];
         if (ALBW_AS_F32(objStack_60[0]) < param_5[6]) {

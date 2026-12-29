@@ -1,6 +1,8 @@
 /* compilefix: USA 003E0500 (EU 003E04E0), the converted stage-2 text.
  * Fixed (BOOT_LOG 184): the ARM compares the float's bits (vmov rX, sY; cmp), which the converted text
- * wrote as a conversion of the value to an integer. */
+ * wrote as a conversion of the value to an integer.
+ * Fixed (BOOT_LOG 241): the text dropped the result of powf. Not reached: the game only sets up effect types 5 and 6
+ * (0025B1B4), which are native (sdk/snd.c). */
 #include "ghidra_types.h"
 
 extern int func_001164F4(undefined4 *param_1,uint param_2);
@@ -81,7 +83,7 @@ undefined4 func_003E0500(int param_1)
     *(undefined4 *)(iVar3 + 0xb4) = 0;
     fVar6 = (float)VectorSignedToFloat(*(undefined4 *)(iVar3 + 0xac),(byte)(in_fpscr >> 0x15) & 3);
     fVar4 = fparam_0;
-    func_00590EC8(fparam_0,(fVar6 * fVar8) / fVar2);
+    fparam_0 = func_00590EC8(fparam_0,(fVar6 * fVar8) / fVar2);
     iVar1 = iVar1 + 1;
     *(int *)(iVar3 + 0xbc) = (int)(fparam_0 * fVar7);
     iVar3 = DAT_003e06c4;
