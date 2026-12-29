@@ -8,7 +8,8 @@
  *    pool word, e.g. `fVar = _DAT_xxx;`, `puVar[3] = fVar;`) made bit copies [1]
  * Confidence: high for the fixes (each class checked against the EU disassembly on sample sites);
  * the function body otherwise has the fidelity of the Ghidra output (bare `return;` exits of
- * functions retyped non-void return 0, as the converter does). */
+ * functions retyped non-void return 0, as the converter does).
+ * An integer that Ghidra took for a float was compared with a decimal: 4.2039e-45 is the 3 of EU 001A0014 cmp r1, #3 (BOOT_LOG 246). */
 #include "ghidra_types.h"
 #include "../include/ghidra_concat44.h"
 #include "compilefix.h"
@@ -224,7 +225,7 @@ undefined4 func_0019FDD8(int *param_1)
       pfVar9 = local_b4 + uVar3 * 4;
     }
     piVar7 = local_a0;
-    if ((fVar6 != 4.2039e-45) && (fVar6 = ALBW_AS_F32((int)(short)local_98[2]), 0 < (int)ALBW_AS_U32(fVar6))) {
+    if (((int)ALBW_AS_U32(fVar6) != 3) && (fVar6 = ALBW_AS_F32((int)(short)local_98[2]), 0 < (int)ALBW_AS_U32(fVar6))) {
       if (param_1[0x47b] == 0) {
         fVar6 = pfVar9[1];
         fVar11 = pfVar9[2];

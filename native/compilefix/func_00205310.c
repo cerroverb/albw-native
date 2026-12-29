@@ -4,7 +4,8 @@
  * the game crashed in 00533304 when a saved file's actors were set up, boot stop 100).
  * Fix: the SafeString assureTermination call (vtable +8) in the second branch lost its `this`
  * = objStack_90, the stack SafeString {vtable, c-string} passed by the first branch (line above
- * `do` in the other branch) and after the loop. CLASS 1 (lost `this`, stop 91 list). */
+ * `do` in the other branch) and after the loop. CLASS 1 (lost `this`, stop 91 list).
+ * And the flags 11 of the model for 004F8774 (EU 002054C8, 002054CC str r1, [sp]; BOOT_LOG 245). */
 #include "ghidra_types.h"
 
 extern int func_00100118(int param_1,undefined *param_2,int param_3,int param_4);
@@ -19,7 +20,7 @@ extern int func_002C41BC(int *param_1,undefined4 *param_2,int param_3);
 extern int func_003529A0(undefined4 *param_1,undefined4 param_2,undefined4 param_3);
 extern int func_004F5174(int param_1,int param_2);
 extern int func_004F5BD8(int param_1,uint *param_2,int **param_3,float *param_4);
-extern int func_004F8774(int param_1,uint param_2,int param_3,uint param_4);
+extern int func_004F8774(int param_1,uint param_2,int param_3,uint param_4,uint param_5);
 extern int func_004F8864(int param_1,undefined4 *param_2,uint param_3,float fparam_0);
 extern int func_004F88A0(int *param_1,undefined2 *param_2);
 extern int func_004FAC70(int param_1,uint param_2,int *param_3);
@@ -232,7 +233,7 @@ LAB_00205494:
   *(undefined1 *)((int)local_6c + uVar15) = 0;
   piVar6 = (int *)func_005330BC(*(int *)(puVar4[-0x188] + 0x1c8),&local_78);
   objStack_90[0] = 0xb;
-  func_004F8774((int)piVar3,DAT_00205704[1],0,(uint)piVar6);
+  func_004F8774((int)piVar3,DAT_00205704[1],0,(uint)piVar6,0xb);
   func_004FB344((int)piVar3,10);
   objStack_90[1] = (uint)s_appear_00205740;
   objStack_90[0] = uVar2;

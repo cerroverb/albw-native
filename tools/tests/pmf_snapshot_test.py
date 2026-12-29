@@ -544,7 +544,7 @@ class SnapshotHygiene(unittest.TestCase):
         for rel, text in files.items():
             write(os.path.join(d, "src", rel), text)
         write(os.path.join(d, "jobs.json"), json.dumps(jobs))
-        return snapshot_hygiene.run(d, not_functions={"003E5518", "0056B010"})[0]
+        return snapshot_hygiene.run(d, not_functions={"003E5518", "0056B010"}, root=d)[0]
 
     def test_clean(self):
         with tempfile.TemporaryDirectory() as d:
@@ -553,7 +553,7 @@ class SnapshotHygiene(unittest.TestCase):
                                 {"src/a/func_00100000.cpp": '#include "albw_pmf.hpp"\n// (o->*f)()\n'
                                                             'void f(O *o, Fn fn) { ALBW_PMF_CALL(o, fn); }\n',
                                  "ghidra_fallback/g/001/func_00100010.c": "void f(void) {}\n"})
-            self.assertEqual(res, {"pmf": [], "v4_not_functions": [], "stack_arg": []})
+            self.assertEqual(res, {"pmf": [], "v4_not_functions": [], "stack_arg": [], "decimal": []})
 
     def test_raw_pmf_in_source(self):
         with tempfile.TemporaryDirectory() as d:
@@ -591,6 +591,50 @@ class SnapshotHygiene(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             res = self.snapshot(d, [["src/m/00999994.c", ["00999994"]]], {"src/m/00999994.c": LV0_HAZARD})
             self.assertEqual(len(res["stack_arg"]), 1)
+
+    # BOOT_LOG 246: a float compared with a decimal no float has
+    DECIMAL_BAD = ["if (x != 4.2039e-45) {", "if ((x == -3.4028235e+38) && y) {", "y = 1.4013e-45 == x;", "while (x != (-3.4028235e+38)) {",
+                   "if (x == 1e-45) {", "if (x == 1.0e+40) {", "bVar1 = x == 0.1;", "if (y && 0.1 != x) {", "if (x !=\n    1.1920929e-07) {",
+                   "if (x == /* the 3 */ 0.1) {", "if (x == -(3.4028235e+38)) {", "return (0.1) == x;", "if (x == - 0.1 || y) {", "a = y ? 0.1 == x : 0;",
+                   "b[0.1 == x] = 1;", "b[x == 0.1] = 1;", "if (x != -(-(0.1))) {"]
+    DECIMAL_GOOD = ["if (x == 0.5) {", "if (x != 1.0 && y) {", "if (x == -3.4028235e+38f) {", "x = 4.2039e-45;", "if (x <= 0.1) {",
+                    "/* x == 1.0e+40, x != 0.1 */", "// if (x != 4.2039e-45) {", 's = "x == 0.1";', "if (x == 0.1 + y) {", "if (y - 0.1 == x) {",
+                    "if (x == 10) {", "if (a[3] == b[1]) {", "if (x == 1.5e3) {", "if (v1.2 == x) {", "if (x == (0.1) + y) {", "if (y - (0.1) == x) {", "if (f(0.1) == x) {",
+                    "if ((float)0.1 == x) {", "if (x == (y - 0.1)) {", "if (x == -0.1 * y) {", "if (x == 0x1e5) {", "y = z(0.1) != x;",
+                    "if (y < 0.1 == x) {", "if (y > -0.1 != x) {", "if (x == 0.1 < y) {"]
+
+    def test_decimal(self):
+        for line in self.DECIMAL_BAD:
+            self.assertEqual(len(snapshot_hygiene.decimal_tests("void f(void) {\n%s\n" % line)), 1, line)
+        for line in self.DECIMAL_GOOD:
+            self.assertEqual(snapshot_hygiene.decimal_tests("void f(void) {\n%s\n" % line), [], line)
+        self.assertEqual(snapshot_hygiene.decimal_tests("\n\nif (x != 4.2039e-45) {"), [(3, "4.2039e-45")])
+
+    def test_decimal_long_file(self):
+        # a masked comment is a run of blanks: the time must not grow with its square (4,000 lines took 4 s, these would take minutes)
+        t = time.monotonic()
+        text = "// word\n" * 40000 + "return x == 0.1;\n"
+        self.assertEqual(snapshot_hygiene.decimal_tests(text), [(40001, "0.1")])
+        self.assertLess(time.monotonic() - t, 30)
+
+    def test_decimal_files(self):
+        bad = "void f(void) {\n  if (x != 4.2039e-45) y();\n}\n"
+        jobs = [["ghidra_fallback/g/001/func_00100010.c", ["00100010"]], ["ghidra_fallback/g/001/func_00100020.c", ["00100020"]],
+                ["ghidra_fallback/g/001/func_001B546C.c", ["001B546C"]], ["src/a/func_00100030.c", ["00100030"]]]
+        with tempfile.TemporaryDirectory() as d:
+            for rel, _ in jobs:
+                write(os.path.join(d, "src", rel), bad)
+            write(os.path.join(d, "native", "compilefix", "func_00100020.c"), "void func_00100020(void) {}\n")   # overridden: not linked
+            write(os.path.join(d, "native", "compilefix", "func_00100040.c"), bad)
+            write(os.path.join(d, "native", "render", "own.c"), "int g(double d) { return d == 0.1; }\n")          # the port's own code
+            saved = stack_arg_hazard.ROOT
+            stack_arg_hazard.ROOT = d
+            try:
+                self.assertEqual(snapshot_hygiene.check_decimals(d, jobs, root=d),
+                                 ["ghidra_fallback/g/001/func_00100010.c:2: compared with 4.2039e-45",
+                                  "native/compilefix/func_00100040.c:2: compared with 4.2039e-45"])
+            finally:
+                stack_arg_hazard.ROOT = saved
 
 
 if __name__ == "__main__":

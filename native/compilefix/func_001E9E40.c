@@ -338,7 +338,7 @@ void func_001E9E40(undefined4 *param_1,int param_2,int *param_3)
              <= local_160 + fVar11)) &&
            (((fVar12 = -(ALBW_AS_F32(local_7c) * local_198 + ALBW_AS_F32(local_78) * local_194 +
                         ALBW_AS_F32(local_74) * local_190), -fVar11 <= fVar12 && (fVar12 <= fVar11)) &&
-            (fVar12 != -3.4028235e+38)))) {
+            (fVar12 != -3.4028235e+38f)))) {
           uVar7 = local_15c & 0xffff;
           uVar4 = local_15c & 0x1f;
           if (uVar4 == 4) {

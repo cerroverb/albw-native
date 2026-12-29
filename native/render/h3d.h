@@ -157,6 +157,9 @@ H3dVtx *h3d_vtx_new(void);
 int h3d_blob_containing(uintptr_t a, uintptr_t *start, uint32_t *bytes);
 /* replace the texture-unit op (H3D_TEXADDR, same unit) in the decoded blob at blob */
 int h3d_blob_set_texaddr(uintptr_t blob, const ROp *texop);
+/* another number whenever a decode came, went or was replaced (a file loaded or unloaded, a save state restored); not for
+ * h3d_blob_set_texaddr: what the caller put in with it holds as long as the number does */
+uint32_t h3d_blob_generation(void);
 
 /* counters for tests / traces */
 typedef struct { uint32_t blobs, blob_calls, draws, dropped, vbo_uploads, ibo_uploads; } H3dStats;

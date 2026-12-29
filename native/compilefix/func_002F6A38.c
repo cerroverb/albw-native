@@ -1,4 +1,4 @@
-/* Ghidra wrote the compiler's saved literal-pool words (DAT_xxxxxxxx = reg, ...) as assignments in loop conditions; those words are read-only here, so the write faults. Removed. */
+/* Ghidra wrote the compiler's saved literal-pool words (DAT_xxxxxxxx = reg, ...) as assignments in loop conditions; those words are read-only here, so the write faults. Removed. And 004F8774 gets the flags of the model from the table (EU 002F703C, 002F7048 str r1, [sp]; BOOT_LOG 245). */
 // MAPFIX-INTEGRATED v1
 #include "ghidra_types.h"
 
@@ -29,7 +29,7 @@ extern int func_004356B4(int *param_1);
 extern int func_004EAA5C(undefined4 param_1,undefined4 param_2,undefined4 param_3,int *param_4);
 extern int func_004ECF6C(int param_1);
 extern int func_004F5BD8(int param_1,uint *param_2,int **param_3,float *param_4);
-extern int func_004F8774(int param_1,uint param_2,int param_3,uint param_4);
+extern int func_004F8774(int param_1,uint param_2,int param_3,uint param_4,uint param_5);
 extern int func_004F8864(int param_1,undefined4 *param_2,uint param_3,float fparam_0);
 extern int func_004F88A0(int *param_1,undefined2 *param_2);
 extern float func_004F898C(void);
@@ -606,7 +606,7 @@ int * func_002F6A38(undefined4 *param_1,uint *param_2)
                           (int *)(DAT_002f6e28 + 6));
   }
   local_58 = puVar10[0x11];
-  func_004F8774((int)piVar2,puVar10[1],puVar10[2],uVar6);
+  func_004F8774((int)piVar2,puVar10[1],puVar10[2],uVar6,(uint)local_58);
   local_48 = (int *)(iVar4 + -0x898);
   if (*(char *)(iVar4 + -0x7f0) == '\0') {
     iVar13 = 0;

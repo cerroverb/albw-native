@@ -1,10 +1,11 @@
 /* USA 002D1418: converted Ghidra text with one fix: before comparing |current - target| with
  * |new - target| (0058E2B8 both times) the ARM code stores (current angle at param_1[2]+0xAC -
  * target) to the first slot (EU 002D159C..A4); Ghidra lost that store, so the test read a stale
- * stack word (same class as 0034E4B0; 160bf stub review). Confidence: high (EU code bytes). */
+ * stack word (same class as 0034E4B0; 160bf stub review). Confidence: high (EU code bytes).
+ * And the layer mask -1 for 002760A4 (EU 002D1560 mvn r2, #0), which the text had left out (BOOT_LOG 245). */
 #include "ghidra_types.h"
 
-extern float func_002760A4(int param_1,undefined4 *param_2);
+extern float func_002760A4(int param_1,undefined4 *param_2,uint param_3);
 extern undefined4 func_0028D580(uint *param_1,int param_2,undefined1 param_3,undefined1 param_4,uint param_5);
 extern int func_0052E8A0(int param_1);
 extern int func_0053EDD8(int param_1);
@@ -63,7 +64,7 @@ undefined4 func_002D1418(int *param_1)
       iVar4 = param_1[1];
       if (((*(byte *)(iVar4 + 0x324) & 1) == 0 && (*(byte *)(iVar4 + 0x324) & 8) == 0) &&
          (*(char *)(iVar4 + 0x168) == '\0')) {
-        fVar10 = func_002760A4(*DAT_002d1650,(undefined4 *)param_1[3]);
+        fVar10 = func_002760A4(*DAT_002d1650,(undefined4 *)param_1[3],0xffffffff);
         cVar1 = *(char *)((int)param_1 + 0x19);
         fVar10 = *(float *)(param_1[3] + 4) - fVar10;
         if (cVar1 != '\0') {

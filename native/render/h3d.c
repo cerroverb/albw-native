@@ -292,6 +292,7 @@ typedef struct {
 #endif
 static pthread_mutex_t g_mx = PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
 static Blob *g_blob; static size_t g_nblob, g_capblob;     /* open addressing on addr */
+static uint32_t g_blob_gen;                                 /* h3d_blob_generation; under g_mx */
 static H3dVtx **g_vtx; static size_t g_nvtx, g_capvtx;
 static Ibuf **g_ib; static size_t g_nib, g_capib;   /* all index buffers */
 static Ibuf **g_ibh; static size_t g_capibh;         /* open-addressing index on (addr, count) */
@@ -352,6 +353,7 @@ void h3d_blob_drop(uintptr_t addr) {   /* remove a decode: CALLs then run the wo
     Blob *b = blob_find(addr);
     if (b) {
         interp_notify_inval();   /* an existing decode goes (inside g_mx, before it is observable) */
+        g_blob_gen++;
         /* open addressing: re-insert the rest of the cluster after removing */
         size_t cap = g_capblob, h = (size_t)(b - g_blob);
         pf(b->ops); b->ops = NULL; b->addr = 0; b->n = 0; g_nblob--;
@@ -393,6 +395,7 @@ void h3d_blob_set(uintptr_t addr, uint32_t bytes, const ROp *ops, int n) {
         interp_notify_inval();   /* inside g_mx, before the new ops are observable */
         pf(b->ops);
     }
+    g_blob_gen++;
     b->bytes = bytes;
     b->n = n;
     b->ops = n ? pc((size_t)n, sizeof *ops) : NULL;
@@ -410,6 +413,12 @@ int h3d_blob_containing(uintptr_t a, uintptr_t *start, uint32_t *bytes) {
         }
     pthread_mutex_unlock(&g_mx);
     return found;
+}
+uint32_t h3d_blob_generation(void) {
+    pthread_mutex_lock(&g_mx);
+    uint32_t g = g_blob_gen;
+    pthread_mutex_unlock(&g_mx);
+    return g;
 }
 /* replace the texture-unit op (H3D_TEXADDR) of one unit in a decoded blob; returns ops replaced */
 int h3d_blob_set_texaddr(uintptr_t blob, const ROp *texop) {
@@ -466,6 +475,7 @@ void h3d_forget_range(uintptr_t lo, uintptr_t hi) {
         if (g_blob[i].addr && h3d_span_hits(g_blob[i].addr, g_blob[i].bytes, lo, hi)) { pf(g_blob[i].ops); g_blob[i].ops = NULL; g_blob[i].addr = 0; hit = 1; }
         else if (g_blob[i].addr) keep++;
     g_nblob = keep;
+    if (hit) g_blob_gen++;
     if (hit && g_capblob) blob_rehash(g_capblob);
     /* vertex layouts and GL buffers of that memory are re-uploaded on their next use (they may be
        referenced by pooled ops, so the objects themselves stay); their upload copies go */
@@ -497,6 +507,7 @@ size_t h3d_ss_state(void *buf, size_t n, int restore) {
         *x = (H3dSsState){g_blob, g_nblob, g_capblob, g_vtx, g_nvtx, g_capvtx, g_mat_variant, g_st};
     } else {
         g_blob = x->blob; g_nblob = x->nblob; g_capblob = x->capblob;
+        g_blob_gen++;
         g_vtx = x->vtx; g_nvtx = x->nvtx; g_capvtx = x->capvtx;
         g_mat_variant = x->mat_variant;
         g_st = x->st;

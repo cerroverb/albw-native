@@ -2397,6 +2397,40 @@ static void test_invalidation(void) {
     h3d_blob_drop(0x20006000u);
     CHECK(inval_bumped());
 
+    /* the number of the decodes (sdk/h3d.c h3d_texture_word_check, GitHub #70): another one when a decode came, went or was
+       replaced, the same for a repeated decode, a miss and the texture its reader puts in */
+    ROp tx;
+    memset(&tx, 0, sizeof tx);
+    tx.type = ROP_EXT; tx.u.ext.kind = H3D_TEXADDR; tx.u.ext.a = 0x111;
+    uint32_t gen = h3d_blob_generation(), was;
+#define NEW_GEN() (was = gen, gen = h3d_blob_generation(), gen != was)
+    CHECK(!NEW_GEN());
+    h3d_blob_set(0x20007000u, 64, &tx, 1);
+    CHECK(NEW_GEN());
+    h3d_blob_set(0x20007000u, 64, &tx, 1);
+    CHECK(!NEW_GEN());
+    ROp tx2 = tx;
+    tx2.u.ext.a = 0x222;
+    CHECK(h3d_blob_set_texaddr(0x20007000u, &tx2) == 1);
+    CHECK(!NEW_GEN());
+    h3d_blob_set(0x20007000u, 64, &tx, 1);          /* the file again: the texture that was put in is gone */
+    CHECK(NEW_GEN());
+    h3d_blob_drop(0x20008000u);
+    h3d_forget_range(0x30000000u, 0x30001000u);
+    CHECK(!NEW_GEN());
+    h3d_forget_range(0x20007010u, 0x20007020u);
+    CHECK(NEW_GEN());
+    h3d_blob_set(0x20007000u, 64, &tx, 1);
+    CHECK(NEW_GEN());
+    h3d_blob_drop(0x20007000u);
+    CHECK(NEW_GEN());
+    uint8_t reg[256];
+    size_t rn = h3d_ss_state(NULL, 0, 0);
+    CHECK(rn <= sizeof reg && h3d_ss_state(reg, rn, 0) == rn && !NEW_GEN());
+    CHECK(h3d_ss_state(reg, rn, 1) == rn && NEW_GEN());   /* a save state */
+#undef NEW_GEN
+    inval_bumped();
+
     /* a retained frame whose fragment-lighting LUT changes after the seal falls back */
     CHECK(captured_frame(71, 0) == 1);
     fraglight_lut_set(0x7777, (const float(*)[2])fl2);

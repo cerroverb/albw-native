@@ -1495,6 +1495,11 @@ suite_runtime_ss_compile() {
         grep -q 'int light_ss_check' "$TMP/ssbuf/light_ss_block.inc" || return 1
         clang "${cf[@]}" -Werror -I"$TMP/ssbuf" native/sdk/test/light_ss_check_test.c -o "$TMP/light_ss_check_test_$m" || return 1
         "$TMP/light_ss_check_test_$m" || return 1
+        # the texture bound after load follows a decode that is made anew (sdk/h3d.c, GitHub #70)
+        sed -n '/ALBW_TEXWORD_BLOCK_BEGIN/,/ALBW_TEXWORD_BLOCK_END/p' native/sdk/h3d.c > "$TMP/ssbuf/texword_block.inc" || return 1
+        grep -q 'void h3d_texture_word_check' "$TMP/ssbuf/texword_block.inc" || return 1
+        clang "${cf[@]}" -Werror -I"$TMP/ssbuf" native/sdk/test/texword_test.c -o "$TMP/texword_test_$m" || return 1
+        "$TMP/texword_test_$m" || return 1
         # savestate.c refuses a damaged renderer section before the write-back (GitHub #119)
         awk '/render_pool_check\(pool, pn\)/ { c = NR } /2\. write back/ { w = NR } END { exit !(c && w && c < w) }' \
             native/runtime/savestate.c || { echo "savestate.c: renderer section checks must run before the write-back" >&2; return 1; }
@@ -1866,6 +1871,15 @@ suite_gameplay() {
     done
     run_gp64 forwarded_args -Idecomp/include -include native/include/gptr.h -Inative/compilefix "$G/test/forwarded_args_test.c" \
         "${SRC[@]}" "$G/func_00115C70.c" "$G/func_00115D70.c" "$G/func_00115DC8.c" || return 1
+    SRC=()
+    for f in 002760A4 003425C4 004F8774 003F9538 003F6F80 002FD2CC 004A6568 00412404 00414730 0030F86C \
+             00183AE8 00391CEC 003AEEB4 003C1FC4 003C1C74 0031D4FC 0031D578 003D029C 001E5884 00138FE8 \
+             001C09D0 002035C8 0037A9E8 005291BC 00548B78 004C9684 004B7460 00555CF8; do
+        python3 tools/ptr32.py --native native/compilefix/func_$f.c "$P/func_$f.c" || return 1
+        SRC+=("$P/func_$f.c")
+    done
+    run_gp64 call_args -Idecomp/include -include native/include/gptr.h -Inative/compilefix -Wno-error=int-conversion \
+        -Wno-error=incompatible-pointer-types "$G/test/call_args_test.c" "${SRC[@]}" "$G/func_00115C54.c" "$G/func_00115C70.c" "$G/func_00115D70.c" "$G/func_00115DC8.c" || return 1
 }
 
 # --- 9. native/hot tests ---

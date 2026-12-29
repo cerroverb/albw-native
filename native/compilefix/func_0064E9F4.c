@@ -13,7 +13,8 @@
  * functions retyped non-void return 0, as the converter does). *
  * 160bh: two edge-direction range tests work on the float BITS of a dot product (0.1 <= dot < 0.9:
  * bits - 0x3DCCCCCD < 0x0199999A, as in 0064CB28); the text converted the dot to an integer
- * (0.3 -> 0), so no edge qualified. Now ALBW_AS_U32 (the vmov the ARM code does). */
+ * (0.3 -> 0), so no edge qualified. Now ALBW_AS_U32 (the vmov the ARM code does).
+ * -3.4028235e+38 without the f is a double that no float equals; it stands for the bits 0xFF7FFFFF, "none" (EU 0064FB08; BOOT_LOG 246). */
 /* An edge can be crossed when its direction against the step is between 0.1 and 0.9.
  * The ARM code tests the float BITS: bits(dot) - bits(0.1f) < 0x0199999A (unsigned). */
 #define EDGE_DIR_IN_RANGE(dot) ((uint)((int)ALBW_AS_U32(dot) - DAT_0064f6e0) < DAT_0064f6e4)
@@ -497,7 +498,7 @@ LAB_0064f9c4:
              (pppppppfVar20 = (float *******)ppppppfVar11, ALBW_AS_F32(ppppppfVar11) < fVar19)) {
             fVar19 = ALBW_AS_F32(uVar38);
           }
-          if (fVar19 != -3.4028235e+38) {
+          if (fVar19 != -3.4028235e+38f) {
             local_200 = (float ******)
                         CF_FBITS((ALBW_AS_F32(pppppppfVar29[0xc]) * ALBW_AS_F32(step_in[4]) +
                          ALBW_AS_F32(pppppppfVar29[0xd]) * ALBW_AS_F32(step_in[5]) +

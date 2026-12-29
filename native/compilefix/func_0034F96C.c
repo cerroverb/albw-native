@@ -4,7 +4,9 @@
  * registers and stack: crash (found by random play in a Hyrule cave). It turns +0x2C towards +0x30
  * at the rate of DAT_003501C4 once the byte +0x22B reaches 5, else falls into the following chain.
  * Fixed (BOOT_LOG 184): the ARM compares the float's bits (vmov rX, sY; cmp), which the converted text
- * wrote as a conversion of the value to an integer. */
+ * wrote as a conversion of the value to an integer.
+ * And the followed position for the camera rail (EU 003512F0 ldr r3, [r8, #4], through 00581DF8 and 005230BC to 0037DE88), which the
+ * text had left out (BOOT_LOG 245). */
 // MAPFIX-INTEGRATED v1
 #include "ghidra_types.h"
 
@@ -47,7 +49,7 @@ extern float func_005548EC(int param_1,int param_2);
 extern int func_005569A4();
 extern int func_00556A90();
 extern int func_005581D4(float *param_1,float *param_2,int param_3,byte *param_4);
-extern int func_00581DF8(int param_1,undefined4 param_2,undefined4 param_3);
+extern int func_00581DF8(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4);
 extern int func_00588BE4(int param_1);
 extern int func_00588F20(undefined4 param_1,float *param_2,float fparam_0);
 extern int func_00589170(int param_1,float *param_2,int param_3,uint *param_4,int param_5,float fparam_0);
@@ -1232,7 +1234,7 @@ LAB_00350dec:
               fStack_144 = fVar19;
               local_140 = fVar19;
               afStack_13c[0] = fVar19;
-              bVar17 = func_00581DF8(*DAT_003514f4,&fStack_144,param_2);
+              bVar17 = func_00581DF8(*DAT_003514f4,&fStack_144,param_2,*(undefined4 *)(param_3 + 4));
               if (bVar17) {
                 uVar11 = uVar5 & 0xfffffff;
                 uVar5 = uVar11 | (uint)(fStack_144 == fVar19) << 0x1e;

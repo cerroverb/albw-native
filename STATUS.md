@@ -247,7 +247,7 @@ memory budget for the full 4K pack.
 | #102 | Renderer GL-failure-path follow-ups (frame-interpolation Phase 0 review) | Review follow-ups |
 | #68 | Fairy revive / death blackout circle blanks out the whole screen | Circle closes too far instead of leaving Link visible |
 | #63 | Water entry / exit splash sound effects cut off short | Audio / SFX |
-| #70 | Misc graphical bugs | Buzz Blobs visible underground before pop-out; cut signs/scarecrow vanish abruptly; intermittent Item/Gear button rupee-digit glitch; corner merge split; Lorule fissure invert effect; cracks not shown on the map |
+| #70 | Misc graphical bugs | Fixed since v0.8.0: Buzz Blobs visible underground before they pop out, a Japanese sign instead of merged Link after Game Over and Quit (BOOT_LOG 245, 247). Open: cut signs/scarecrow vanish abruptly; intermittent Item/Gear button rupee-digit glitch; corner merge split; Lorule fissure invert effect; cracks not shown on the map |
 | #74 | PICA fog follow-ups from PR #73 | `003CBF44` init-time default `gr` block raw fog-off pair & multi-LUT save-state registry |
 | – | **Paused:** merged (painting) camera looks from behind on Tower of Hera floating block `+x` face (6F) | Camera yaw ~`0xC0000000` vs expected ~`0x40000000`; suspects `0034D780`, `0066FA50`, `0034F96C` |
 | – | Fire Rod ball still dark olive instead of orange (Tornado Rod fixed in v0.2.24, BOOT_LOG 202) | Needs a Fire Rod save state |

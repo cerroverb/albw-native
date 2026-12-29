@@ -1,6 +1,8 @@
 /* compilefix: USA 004E7B14 (EU 004E7AEC), the converted stage-2 text.
  * Fixed (BOOT_LOG 184): the ARM compares the float's bits (vmov rX, sY; cmp), which the converted text
- * wrote as a conversion of the value to an integer. */
+ * wrote as a conversion of the value to an integer.
+ * And "no ground" is the float -FLT_MAX (EU 004E841C add r1, r0, #0x800000 ; adds r1, r1, #1); the text compared with a double
+ * that no float equals (BOOT_LOG 246). */
 #include "ghidra_types.h"
 
 extern int func_00100118(int param_1,undefined *param_2,int param_3,int param_4);
@@ -508,7 +510,7 @@ int * func_004E7B14(undefined4 *param_1,uint *param_2)
       local_48 = ALBW_AS_F32(puVar9[-0x44]) - fVar21;
       fVar20 = func_00275FEC(iVar8,&local_bc,(uint)&local_4c,0xffffffff);
       puVar9[-0x44] = ALBW_AS_U32(fVar20);
-      if (fVar20 == -3.4028235e+38) {
+      if (fVar20 == -3.4028235e+38f) {
         puVar9[-0x44] = param_2[2];
       }
     }

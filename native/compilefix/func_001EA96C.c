@@ -888,7 +888,7 @@ undefined4 func_001EA96C(float ***********param_1,float *param_2)
             ALBW_AS_F32(local_1eec) * pfVar39[0x15] <= pfVar39[0x18] + ALBW_AS_F32(ppppppppppfVar56))) &&
           ((fVar5 = -(ALBW_AS_F32(local_1ef4) * pfVar39[10] + ALBW_AS_F32(local_1ef0) * pfVar39[0xb]) +
                     -(ALBW_AS_F32(local_1eec) * pfVar39[0xc]), -ALBW_AS_F32(ppppppppppfVar56) <= fVar5 &&
-           (fVar5 <= ALBW_AS_F32(ppppppppppfVar56))))) && (fVar5 != -3.4028235e+38)) {
+           (fVar5 <= ALBW_AS_F32(ppppppppppfVar56))))) && (fVar5 != -3.4028235e+38f)) {
         ppppppppppfVar56 = *pppppppppppfVar52;
         if ((int)*ppppppppppfVar56 < (int)ppppppppppfVar56[1]) {
           ppppppppppfVar73 = (float **********)ppppppppppfVar56[3];
@@ -1566,7 +1566,7 @@ LAB_001ebd94:
          (((fVar5 = -(ALBW_AS_F32(local_1f28[0]) * ALBW_AS_F32(ppppppppppfVar22[0xc]) +
                       ALBW_AS_F32(local_1f28[1]) * ALBW_AS_F32(ppppppppppfVar22[0xd]) +
                      ALBW_AS_F32(local_1f28[2]) * ALBW_AS_F32(ppppppppppfVar22[0xe])), fVar5 < DAT_001ebfa8 ||
-           (ALBW_AS_F32(pppppppfVar51) < fVar5)) || (fVar5 == -3.4028235e+38)))) goto LAB_001ebd94;
+           (ALBW_AS_F32(pppppppfVar51) < fVar5)) || (fVar5 == -3.4028235e+38f)))) goto LAB_001ebd94;
     }
     uVar80 = (undefined4)((ulonglong)lVar69 >> 0x20);
     pppppppppppfVar49 = pppppppppppfVar74;

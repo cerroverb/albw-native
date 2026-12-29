@@ -1,7 +1,9 @@
 /* USA 0037A9E8 <- EU 0037A9C4 (stage-2 Ghidra text) with dropped indirect-call arguments restored
  * (CLASS indirect call dropped arg, BOOT_LOG 129): the vtable +0x64 / +0x68 calls set r3 = k; mov r2, r3
  * (EU 0037AA7C/80, 0037AAC4/C8, 0037ABC8/D0, 0037ABEC/F0): (1, 0x80, 0x80), (0, 2, 2), (3, 0x80, 0x80),
- * (0, 0, 0); Ghidra dropped the copied register each time. */
+ * (0, 0, 0); Ghidra dropped the copied register each time.
+ * And the kind 2 (EU 0037A9E4 cmpne r2, #2), an integer that Ghidra took for a float, is compared as one (BOOT_LOG 246): the
+ * drawing of TaskCircleWipe, the circle that closes around Link; that kind of pass is filled plainly. */
 #include "ghidra_types.h"
 
 extern int func_0011593C(undefined4 *param_1);
@@ -87,7 +89,7 @@ undefined4 func_0037A9E8(int param_1,byte *param_2)
   if (local_17c != 1.0) {
     fVar5 = ALBW_AS_F32((uint)*param_2);
   }
-  if (local_17c == 1.0 || fVar5 == 2.8026e-45) {
+  if (local_17c == 1.0 || (int)ALBW_AS_U32(fVar5) == 2) {
     local_188 = DAT_0037acd0;
     local_184 = DAT_0037acd0;
     local_180 = DAT_0037acd0;

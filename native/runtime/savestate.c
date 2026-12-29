@@ -73,6 +73,7 @@ size_t fraglight_export(void **out);
 int fraglight_check(const void *in, size_t n);
 int fraglight_import(const void *in, size_t n);
 size_t h3d_ss_state(void *buf, size_t n, int restore);
+void h3d_ss_loaded(void);
 void render_ss_loaded(void);
 extern void plat_ss_loaded(void) __attribute__((weak));
 /* a save is on disk under its final name (path): the file is hdr (the 56-byte FileHdr) then payload
@@ -1243,6 +1244,7 @@ static void do_load(int slot) {
     icefloor_size_repair(memn);
     pmem_arena_restore(arena, an);
     h3d_ss_state((void *)h3, hn, 1);
+    h3d_ss_loaded();   /* after the saved statics (g_ranges above) and the table of decodes */
     if (render_pool_import(pool, pn) || fraglight_import(flr, fn) || light_ss_import(lsd, ln))
         runtime_fatal("savestate: renderer state of slot %d is damaged (the game state is already replaced)", slot + 1);
     b->rd = fs_at;

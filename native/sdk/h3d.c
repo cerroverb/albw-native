@@ -1063,41 +1063,51 @@ static int dec_walk(Dec *d, uint32_t addr, uint32_t words);
  * the decode still showed the old texture (a strip of glyphs instead of Link). The painting's draw
  * item (native/game/func_00171510.c) calls this with that word's address every frame: when the word
  * changed, the block's current words are decoded and only its texture-unit ops are replaced in the
- * load-time decode (its sampler settings and shader prefix stay). */
+ * load-time decode (its sampler settings and shader prefix stay).
+ * The same when the decodes changed: a file that is loaded again (Game Over, Quit game, the same save) comes
+ * back to the same address with a new decode, and the game writes the same address of the same render texture.
+ * The word alone looked unchanged, and the wall showed the file's own picture, the sign for "provisional"
+ * (GitHub #70). Loading a save state replaces the decodes as well. */
+/* ALBW_TEXWORD_BLOCK_BEGIN: compiled alone by native/sdk/test/texword_test.c */
+static struct { uint32_t word, value, gen; } seen[8];
+static int nseen;
+/* a save state was loaded: the words above came with it, the number of the decodes (render/) did not, and the two could
+ * agree by chance. savestate.c calls this when both are in place. */
+void h3d_ss_loaded(void) { nseen = 0; }
 void h3d_texture_word_check(uint32_t word) {
-    static struct { uint32_t word, value; uintptr_t blob; uint32_t bytes; } seen[8];
-    static int nseen;
     if (!word) return;
     int k;
     for (k = 0; k < nseen && seen[k].word != word; k++) {}
-    uint32_t v = G32(word, 0);
-    if (k < nseen && seen[k].value == v) return;   /* unchanged since the last check */
-    if (k == nseen) {   /* first time: find the decoded block holding the word */
+    uint32_t v = G32(word, 0), gen = h3d_blob_generation();
+    if (k < nseen && seen[k].value == v && seen[k].gen == gen) return;   /* unchanged since the last check */
+    if (k == nseen) {
         if (nseen == 8) k = nseen = 0;             /* tiny cache: a few paintings at most */
         seen[k].word = word;
-        seen[k].blob = 0;
-        if (!h3d_blob_containing(word, &seen[k].blob, &seen[k].bytes)) seen[k].blob = 0;
         nseen++;
     }
     seen[k].value = v;
-    if (!seen[k].blob) return;
+    seen[k].gen = gen;
+    uintptr_t blob = 0;
+    uint32_t bytes = 0;
+    if (!h3d_blob_containing(word, &blob, &bytes)) return;   /* the decoded block holding the word */
     Dec *d = calloc(1, sizeof *d);
     if (!d) abort();
     d->vtx_done = 1;
     int n = 0;
-    if (!dec_walk(d, (uint32_t)seen[k].blob, seen[k].bytes / 4)) {
+    if (!dec_walk(d, (uint32_t)blob, bytes / 4)) {
         dec_finish(d);
         for (int i = 0; i < d->ops.n; i++)
             if (d->ops.v[i].type == ROP_EXT && d->ops.v[i].u.ext.kind == H3D_TEXADDR)
-                n += h3d_blob_set_texaddr(seen[k].blob, &d->ops.v[i]);
+                n += h3d_blob_set_texaddr(blob, &d->ops.v[i]);
     }
     free(d->ops.v);
     free(d);
     static int tr = -1;   /* debug ALBW_TEXWORD_TRACE=1 */
     if (tr < 0) tr = getenv("ALBW_TEXWORD_TRACE") != NULL;
     if (tr) fprintf(stderr, "h3d: texture word %#x = %#x (block %#lx): %d texture ops replaced\n", (unsigned)word, (unsigned)v,
-                    (unsigned long)seen[k].blob, n);
+                    (unsigned long)blob, n);
 }
+/* ALBW_TEXWORD_BLOCK_END */
 
 /* ================================================================== runtime CALL blocks
  *

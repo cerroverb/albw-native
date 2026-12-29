@@ -73,6 +73,19 @@ P32=1 run forwarded_args -Idecomp/include $G/test/forwarded_args_test.c native/c
     native/compilefix/func_003B2F7C.c native/compilefix/func_003B4108.c native/compilefix/func_003B7F94.c \
     native/compilefix/func_003BEF58.c native/compilefix/func_003C3BC4.c native/compilefix/func_00428F60.c \
     native/compilefix/func_002B193C.c $G/func_00115C70.c $G/func_00115D70.c $G/func_00115DC8.c
+# (whole converted texts: with the flags tools/link.sh gives decompiled code)
+P32=1 run call_args -Idecomp/include -Wno-error=int-conversion -Wno-error=incompatible-pointer-types $G/test/call_args_test.c \
+    native/compilefix/func_002760A4.c native/compilefix/func_003425C4.c native/compilefix/func_004F8774.c \
+    native/compilefix/func_003F9538.c native/compilefix/func_003F6F80.c native/compilefix/func_002FD2CC.c \
+    native/compilefix/func_004A6568.c native/compilefix/func_00412404.c native/compilefix/func_00414730.c \
+    native/compilefix/func_0030F86C.c native/compilefix/func_00183AE8.c native/compilefix/func_00391CEC.c \
+    native/compilefix/func_003AEEB4.c native/compilefix/func_003C1FC4.c native/compilefix/func_003C1C74.c \
+    native/compilefix/func_0031D4FC.c native/compilefix/func_0031D578.c native/compilefix/func_003D029C.c \
+    native/compilefix/func_001E5884.c native/compilefix/func_00138FE8.c native/compilefix/func_001C09D0.c \
+    native/compilefix/func_002035C8.c native/compilefix/func_0037A9E8.c native/compilefix/func_005291BC.c \
+    native/compilefix/func_00548B78.c native/compilefix/func_004C9684.c native/compilefix/func_004B7460.c \
+    native/compilefix/func_00555CF8.c \
+    $G/func_00115C54.c $G/func_00115C70.c $G/func_00115D70.c $G/func_00115DC8.c
 # #175 / BOOT_LOG 236: a decomp object exporting a thunk as a weak alias of a stale local copy of its target
 # (tools/build_decomp.py's flags and objcopy steps for that job), linked with the native/compilefix files of
 # both addresses that exist.   thunk_alias NAME SNAPSHOT_SOURCE TARGET THUNK TEST

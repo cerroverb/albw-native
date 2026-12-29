@@ -10,7 +10,9 @@
  * pointer) and word 0xD (the segment index). The text converted them as numbers, (int)*param_3 /
  * (int)param_3[0xd]: the index (a tiny denormal as a float) always became 0, and the face pointer
  * became garbage - a crash at address 0x3564 when merged Link went past a corner (user, slots 1 / 2).
- * Now bit copies (ALBW_AS_U32), as the ARM's plain ldr. */
+ * Now bit copies (ALBW_AS_U32), as the ARM's plain ldr.
+ * Two decimals that no float equals (doubles in C; BOOT_LOG 246): 1.4013e-45 is the 1 of EU 0064A43C cmp r0, #1, an integer that Ghidra
+ * took for a float; -3.4028235e+38 stands for the bits 0xFF7FFFFF, "none" (EU 0064AA44 add r0, r1, #0x800000 ; adds r0, r0, #1). */
 #include "ghidra_types.h"
 #include "../include/ghidra_concat44.h"
 #include "compilefix.h"
@@ -375,7 +377,7 @@ LAB_0064a370:
   iVar12 = DAT_0064a830;
   pfVar29 = pfVar30;
   if (local_1a0 == (float *)0x0 && local_16c == 0) {
-    if ((param_2 == (float *)0x0) || (param_2[10] != 1.4013e-45)) {
+    if ((param_2 == (float *)0x0) || ((int)ALBW_AS_U32(param_2[10]) != 1)) {
       return 3;
     }
     local_178 = local_1c8;
@@ -553,7 +555,7 @@ LAB_0064a8e4:
         if ((fVar18 < fVar5) || (fVar9 = fVar6, fVar6 < fVar18)) {
           fVar18 = ALBW_AS_F32(uVar32);
         }
-        if (fVar18 != -3.4028235e+38) {
+        if (fVar18 != -3.4028235e+38f) {
           uVar26 = (ulonglong)
                    (uint)ALBW_AS_U32((pfVar19[0xc] * param_3[4] + pfVar19[0xd] * param_3[5] +
                          pfVar19[0xe] * param_3[6]));

@@ -1,3 +1,5 @@
+/* compilefix: USA 002FD784 (EU 002FD760), part of the camera. The look-at point goes to the camera's rail twice, as the fourth argument of 005230BC
+ * too (EU 002FD970 add r3, sp, #16 ; 002FD97C mov r2, r3), which hands it on to 0037DE88; the text had left it out (BOOT_LOG 245). */
 extern int fprintf(void *f, const char *fmt, ...); extern void *stderr; extern char *getenv(const char *name);
 // MAPFIX-INTEGRATED v1
 #include "ghidra_types.h"
@@ -11,7 +13,7 @@ extern int func_001E8C44(int param_1,undefined4 param_2,undefined4 param_3);
 extern int func_002769DC(int param_1,int param_2,int param_3);
 extern int func_004CDDEC(int param_1,int *param_2,int param_3);
 extern float func_004D7FBC(float *param_1,float *param_2,uint param_3,uint param_4,float fparam_0);
-extern int func_005230BC(int param_1,undefined4 param_2,undefined4 param_3);
+extern int func_005230BC(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4);
 extern int func_00556E64(int param_1);
 extern int func_00588FD4(int param_1,float *param_2);
 extern int *DAT_002fdabc;
@@ -132,7 +134,7 @@ undefined4 func_002FD784(int *param_1,float *param_2,float *param_3,int param_4)
       local_4c = fVar9;
       local_48 = fVar9;
       local_44 = fVar9;
-      bVar4 = func_005230BC(iVar8,&local_4c,&fStack_70);
+      bVar4 = func_005230BC(iVar8,&local_4c,&fStack_70,&fStack_70);
       if (bVar4) {
         func_00115C54((float *)(param_1 + 0xe),(float *)(param_1 + 0xe),&local_4c);
         func_00115C54(&fStack_70,&fStack_70,&local_4c);
