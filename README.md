@@ -123,13 +123,13 @@ profile.
 ### Android
 
 The releases v0.6.1 to v0.7.0 have a 32-bit (`armeabi-v7a`) APK on their
-[release page](https://github.com/spacestate1/albw-native/releases) (v0.3.0–v0.5.0 had none). The Android APKs of
-v0.8.0 follow its Linux and Windows files, signed with the same key as v0.7.0. To build one from source, run
-`packaging/android/build_apk.sh` after
+[release page](https://github.com/spacestate1/albw-native/releases) (v0.3.0–v0.5.0 had none). There is no APK of
+v0.8.0 or v0.8.1 yet: it has to be signed with the same key as v0.7.0, or it would not install over it. To build
+one from source, run `packaging/android/build_apk.sh` after
 `python3 tools/build_decomp.py --snapshot decomp --arch android` (needs the Android SDK and NDK).
 
 That APK needs the phone to run 32-bit apps. For ARM64-only devices such as the Odin 3 Portal there is an
-**experimental ARM64 build** (PR #152), new in v0.8.0; its APK follows like the 32-bit one. You can also build
+**experimental ARM64 build** (PR #152), new in v0.8.0; there is no APK of it yet either. You can build
 it yourself with the [ARM64 build instructions](tools/arm64/README.md). It uses a separate compiler
 target and produces `build/ALBW-native-arm64-v8a.apk`. Both APKs are the same app
 (`io.github.spacestate1.albwnative`) with the same data folder. Android installs an APK over the app only
@@ -576,7 +576,7 @@ error before a window opens, the AppImage shows the end of the log in a dialog (
 
 ## Status
 
-Working (as of **v0.8.0**): boot, title, file select, saving and loading (with automatic backups),
+Working (as of **v0.8.1**): boot, title, file select, saving and loading (with automatic backups),
 save states with dual-screen thumbnails (same build; states from another version may not load); the
 overworld (Hyrule and Lorule), houses, items, combat, wall merging, dungeons, the final boss, the
 post-boss cutscenes and the credits on Linux and Windows; the European and the American ROM; English,
@@ -585,7 +585,7 @@ fan-translation files you add; HD texture packs, RomFS overrides, dual-motor con
 single-clock 60 Hz pacing and optional 120 Hz frame interpolation, single-screen mode with page turning,
 the pause menu in eight languages and QoL features, Wayland + X11 automatic fallback, and Steam Deck /
 Steam Desktop Mode overlay support. Android: a 32-bit APK since v0.6.1 and, new in v0.8.0, an experimental ARM64 build
-(see [Android](#android) for the APKs of v0.8.0).
+(see [Android](#android) for the APKs).
 
 Known problems: fairy-revive blackout circle (#68);
 short splash sound effects (#63); miscellaneous minor visual bugs (#70); and PICA fog follow-ups
