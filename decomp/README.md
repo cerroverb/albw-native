@@ -47,9 +47,10 @@ slots), `003167D4` (a one-word by-value struct, a different class on x86-64) and
 (two definitions carry the address; at -O1 the build's tie-break bound the one-store
 `Node::set` instead of the recursive `Node::setAll` the ARM function is). Two kept `9b615ded`
 matches whose calls put a float in the wrong slot are replaced from the EU ARM
-(`native/compilefix/func_002A52D8.c`, `func_00109D78.c`), and three kept matches that were right
-on i386 only are corrected in place for x86-64 as well: `0020CE20` and `00229FE0` pass the integer
-their Ghidra callee types as `float param_3` as float bits (x86-64 passes an int and a float in
+(`native/compilefix/func_002A52D8.c`, `func_00109D78.c`), and so is `001488B8`, which types an actor
+handle `bool`: i386 passed its low byte only (`func_001488B8.c`, GitHub #213). Three kept matches that
+were right on i386 only are corrected in place for x86-64 as well: `0020CE20` and `00229FE0` pass the
+integer their Ghidra callee types as `float param_3` as float bits (x86-64 passes an int and a float in
 different registers), and `0036174C` reads its child as a 32-bit game-memory word. Restored Ghidra
 versions keep the 64-bit pointer conversion their removed `ghidra_alt/` copies had (`ALBW_GP`, empty
 on i386: `00100C90`, `00104940`, `003167D4`, `003E31E4`, `003E3F00`). `matched_abi.py --snapshot decomp
