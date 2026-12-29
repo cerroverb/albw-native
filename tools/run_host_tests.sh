@@ -1823,6 +1823,7 @@ suite_gameplay() {
         native/compilefix/func_00109D78.c || return 1
     run_gp64 selfret161 "$G/test/selfret161_test.c" native/compilefix/func_00161178.c || return 1
     run_gp64 sandrod -Idecomp/include "$G/test/sandrod_test.c" native/compilefix/func_001488B8.c || return 1
+    run_gp64 narrow_result -Idecomp/include "$G/test/narrow_result_test.c" native/compilefix/narrow_results.c || return 1
     # the decomp sources through tools/ptr32.py --native, as tools/link64.sh (run_tests.sh P32=1)
     local P=$TMP/p32 f SRC=()
     mkdir -p "$P"

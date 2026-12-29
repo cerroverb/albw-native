@@ -55,6 +55,7 @@ run selector383 -Idecomp/include $G/test/selector383_test.c native/compilefix/fu
 run argorder -Idecomp/include $G/test/argorder_test.c native/compilefix/func_002A52D8.c native/compilefix/func_00109D78.c
 run selfret161 $G/test/selfret161_test.c native/compilefix/func_00161178.c
 run sandrod -Idecomp/include $G/test/sandrod_test.c native/compilefix/func_001488B8.c
+run narrow_result -Idecomp/include $G/test/narrow_result_test.c native/compilefix/narrow_results.c
 P32=1 run rtclear -Idecomp/include $G/test/rtclear_test.c native/game/func_002FF4C0.c
 P32=1 run indirect_args -Idecomp/include $G/test/indirect_args_test.c native/compilefix/func_003103B4.c \
     native/robust/func_00625804.c native/robust/func_0060BC9C.c native/robust/func_0063A680.c
