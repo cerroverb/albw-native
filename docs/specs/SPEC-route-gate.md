@@ -444,6 +444,15 @@ that differ too), and the map names the new weather vane ("Your House", bottom s
 old A and B are off the list, so that their pictures do not pass any more; a timing class of the new pictures (the old B's
 counterpart) is UNDECIDED until it is accepted. The first 7001 lines, `r7000`, did not change.
 
+**`vane` was rebaselined in PR #222** (BOOT_LOG 249), an intended picture change: class A is `594c093dd5`; 9,177 of the
+14,105 lines differ from the old A. Link's marker on the map (00454CB8) is drawn where the game draws it, up to a pixel
+further left (bottom screen, from 4520 on), and his shadow (0028FE68) goes back to its place in ten frames, not in one
+(top screen, 10489 to 10497). With the old texts of these two functions put back into the running game, the new program gave
+the old A, `f3d8efc666`, to the last line. That needs a quiet host: beside other work (load 12) the same program branched
+off at line 2668 or at 9889. The marker shows in the three shorter routes too, so they have new references from the same
+build: `r7000` `7356d41810` (the first 7001 lines of `vane`), `ss` `ebb375d427`, `ssfresh` `52ae985a6c`; the old timing classes
+(B to D of `r7000`, B of `ss`) are off the list with their pictures.
+
 Wall time: vane 421 to 428 s, r7000 206 to 209 s, ss 196 to 198 s, ssfresh 39 s, death 153 s (to the
 crash), death_quit 200 to 206 s, ssstress 214 to 295 s; `check all` about 25 minutes.
 

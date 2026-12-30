@@ -1,5 +1,7 @@
 /* compilefix: func_0050A95C, the converted stage-2 text (build/decomp/ghidra_fallback/ghidra_analyzed5_v4/005/func_0050A95C.c) with inlined two-sided approaches
- * restored (tools/approach_fix.py, BOOT_LOG 150). */
+ * restored (tools/approach_fix.py, BOOT_LOG 150).
+ * The second one, with a flag, was still one-sided (BOOT_LOG 249): +0x45C towards 0.01 by 0.1 a frame while +0x467 is set,
+ * then state 0 (EU 50AA24 vcmpe value, target ; 50AA2C bhs 50AA54 ; 50AA58 ble 50AA7C ; 50AA5C vsub ; 50AA60..50AA78). */
 // MAPFIX-INTEGRATED v1
 #include "ghidra_types.h"
 
@@ -37,6 +39,19 @@ static float albw_approach(float v, float t, float s) {
     return v;
 }
 #endif
+/* the inlined two-sided approach with its flag (BOOT_LOG 249): *v -> t by s, no overshoot. 1: arrived. Equal (or a NaN):
+ * arrived, nothing stored (EU `bhs`, then `movle; ble` on the same flags) */
+static int albw_arrive(float *v, float t, float s) {
+    float c = *v, n;
+    if (c < t) { n = c + s; if (t <= n || c > n) { *v = t; return 1; } }
+    else {
+        if (!(c > t)) return 1;
+        n = c - s;
+        if (n <= t || n > c) { *v = t; return 1; }
+    }
+    *v = n;
+    return 0;
+}
 undefined4 func_0050A95C(int param_1,undefined4 param_2,undefined4 param_3,int *param_4)
 
 {
@@ -73,13 +88,10 @@ undefined4 func_0050A95C(int param_1,undefined4 param_2,undefined4 param_3,int *
   }
   else {
     pfVar1 = (float *)(param_1 + 0x45c);
-    fVar4 = *pfVar1 + DAT_0050ab10;
-    if ((DAT_0050ab14 <= fVar4) || (fVar4 < *pfVar1)) {
-      *pfVar1 = DAT_0050ab14;
+    if (albw_arrive(pfVar1,DAT_0050ab14,DAT_0050ab10)) {
 LAB_0050aa7c:
       return func_0066B580((undefined4 *)(param_1 + 0x418),0);
     }
-    *pfVar1 = fVar4;
   }
   return 0;
 }

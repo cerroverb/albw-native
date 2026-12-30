@@ -1,7 +1,10 @@
 /* compilefix: func_0029FBDC, the converted stage-2 text (build/decomp/ghidra_fallback/ghidra_analyzed5_v4/002/func_0029FBDC.c) with inlined two-sided approaches
  * restored (tools/approach_fix.py, BOOT_LOG 150).
  * Fixed (BOOT_LOG 184): the ARM copies this word between a float and an integer (no vcvt), which the
- * converted text wrote as a conversion of the value. */
+ * converted text wrote as a conversion of the value.
+ * The tool had restored one of the three approaches of +0x8FC; the other two are at EU 2A0398..2A03F4 (towards 0.06 by
+ * 0.0008) and EU 2A02DC..2A034C (towards 0.03 by 0.2) (BOOT_LOG 249).
+ * The place of the shadow, which goes to 001512B4 at the end (EU 2A043C..2A0470), was lost: 0, 0, 0 (BOOT_LOG 249). */
 // MAPFIX-INTEGRATED v1
 #include "ghidra_types.h"
 
@@ -121,6 +124,7 @@ undefined4 func_0029FBDC(int *param_1,uint param_2,float fparam_0,float fparam_1
   float fVar15;
   float fVar16;
   float fVar17;
+  float fVar20;
   undefined8 uVar18;
   undefined8 uVar19;
   #define local_c4 (*(float *)(albw_frame + 0xc))
@@ -149,6 +153,7 @@ undefined4 func_0029FBDC(int *param_1,uint param_2,float fparam_0,float fparam_1
     fparam_0 = (float)VectorUnsignedToFloat(param_2,(byte)(in_fpscr >> 0x15) & 3);
     fVar7 = fparam_0 * ALBW_AS_F32(param_1[0x246]);
   }
+  fVar20 = fVar7;   /* kept to the end: s16 */
   bVar14 = (uint)param_1[0x244] < uVar9;
   if (bVar14) {
     param_1[0x244] = param_1[0x244] + 1;
@@ -377,11 +382,7 @@ LAB_0029fd1c:
   fVar7 = ALBW_AS_F32(uVar19);
   pfVar5 = (float *)(param_1 + 0x23f);
   if (bVar14) {
-    fVar8 = *pfVar5 + DAT_002a0488;
-    if ((DAT_002a02bc <= fVar8) || (fVar8 < *pfVar5)) {
-      *pfVar5 = DAT_002a02bc;
-      goto LAB_002a03f8;
-    }
+    *pfVar5 = albw_approach(*pfVar5, DAT_002a02bc, DAT_002a0488);
   }
   else {
     if (*(short *)((int)param_1 + 0x90a) != 1) {
@@ -392,14 +393,9 @@ LAB_0029fd1c:
       }
       goto LAB_002a03f8;
     }
-    fVar8 = *pfVar5 + DAT_002a02c0;
     fVar7 = fVar17;
-    if ((fVar17 <= fVar8) || (fVar8 < *pfVar5)) {
-      *pfVar5 = fVar17;
-      goto LAB_002a03f8;
-    }
+    *pfVar5 = albw_approach(*pfVar5, fVar17, DAT_002a02c0);
   }
-  *pfVar5 = fVar8;
 LAB_002a03f8:
   func_004D838C((float *)(param_1 + 600),&local_c4,ALBW_AS_F32(param_1[0x23e]),fVar7,ALBW_AS_F32(param_1[0x23f])
                );
@@ -409,6 +405,15 @@ LAB_002a03f8:
   if (param_1[599] == 0) {
     return 0;
   }
-  return func_001512B4(param_1[599],(float *)&stack0xffffff30);
+  /* EU 2A043C..2A046C: ldm +0x960 ; stm sp ; vstrgt the greatest height, [sp, #4] */
+  pfVar5 = (float *)&stack0xffffff30;
+  pfVar5[0] = ALBW_AS_F32(param_1[600]);
+  pfVar5[1] = ALBW_AS_F32(param_1[0x259]);
+  pfVar5[2] = ALBW_AS_F32(param_1[0x25a]);
+  fVar7 = ALBW_AS_F32(param_1[0x23d]) + (DAT_0029ff08 - fVar20 * ALBW_AS_F32(DAT_002a048c)) * DAT_0029ff0c;
+  if (fVar7 < ALBW_AS_F32(param_1[0xf5])) {
+    pfVar5[1] = fVar7;
+  }
+  return func_001512B4(param_1[599],pfVar5);
 }
 

@@ -1,7 +1,10 @@
 /* compilefix: USA 0027C590 (EU 0027C5B8), the converted stage-2 text with one lost stack object restored:
  * when a hammer peg (MassHammerStop) is knocked down, its sound name object {vtable, "SE_HammerStop_DOWN"}
  * is built at [sp] right before 0014DBF4 (EU 27C6DC `stm sp, {r0, r2}`); the text passed the empty stack
- * slot, and 0014DBF4 called through its NULL vtable (user crash with the hammer, BOOT_LOG 200). */
+ * slot, and 0014DBF4 called through its NULL vtable (user crash with the hammer, BOOT_LOG 200).
+ * And the way down (+0x24, towards 0.975 by a fifth of the way, at least 0.1) from both sides, as in the game (EU 27C76C
+ * vcmpe value, target ; 27C774 bhs 27C798 ; 27C798 movle r1, #1 ; 27C79C ble ; 27C7A0 vsub ; 27C7A4..27C7CC): the text had
+ * lost the half above the target (BOOT_LOG 249). */
 #include "ghidra_types.h"
 
 extern int func_0014DBF4(int *param_1,int *param_2,undefined4 param_3,int param_4);
@@ -42,6 +45,19 @@ extern undefined4 *DAT_0027c91c;
 /* WARNING: Removing unreachable block (ram,0x0027c7a0) */
 /* WARNING: Removing unreachable block (ram,0x0027c7b0) */
 
+/* the inlined two-sided approach with its flag (BOOT_LOG 249): *v -> t by s, no overshoot. 1: arrived. Equal (or a NaN):
+ * arrived, nothing stored (EU `bhs`, then `movle; ble` on the same flags) */
+static int albw_arrive(float *v, float t, float s) {
+    float c = *v, n;
+    if (c < t) { n = c + s; if (t <= n || c > n) { *v = t; return 1; } }
+    else {
+        if (!(c > t)) return 1;
+        n = c - s;
+        if (n <= t || n > c) { *v = t; return 1; }
+    }
+    *v = n;
+    return 0;
+}
 void func_0027C590(int *param_1)
 
 {
@@ -124,15 +140,7 @@ void func_0027C590(int *param_1)
           if ((fVar18 <= fVar13) && (fVar14 = fVar13, fVar19 < fVar13)) {
             fVar14 = fVar19;
           }
-          fVar14 = fVar15 + fVar14;
-          if ((fVar21 <= fVar14) || (fVar14 < fVar15)) {
-            iVar4 = 1;
-            *pfVar5 = fVar21;
-          }
-          else {
-            iVar4 = 0;
-            *pfVar5 = fVar14;
-          }
+          iVar4 = albw_arrive(pfVar5,fVar21,fVar14);
           if (uVar10 < (uint)param_1[0x11e]) {
             iVar6 = *(int *)(param_1[0x120] + uVar10 * 4);
           }

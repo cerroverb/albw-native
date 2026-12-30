@@ -281,7 +281,7 @@ print(f"LF tripwire ok ({checked} {source} text files, 0 with CR)")
 PY
     python3 - "$TMP" tools/check_arm_ptrs.py tools/gen_ssmap.py tools/fallthrough_bin.py tools/prof_report.py \
         tools/build_decomp.py tools/pmf_call_fix.py tools/export_snapshot.py tools/tests/snapshot_hygiene.py \
-        tools/tests/stack_arg_hazard.py tools/tests/pmf_snapshot_test.py tools/tests/ghidra_alt_test.py \
+        tools/tests/stack_arg_hazard.py tools/tests/int_for_float_test.py tools/tests/pmf_snapshot_test.py tools/tests/ghidra_alt_test.py \
         tools/tests/test_ctor_sweep.py tools/indirect_args_scan.py tools/tests/test_indirect_args_scan.py \
         tools/contact_sheet.py tools/tests/contact_sheet_test.py tools/route_gate.py tools/save_compare.py \
         tools/tests/route_gate_test.py tools/x87check.py tools/tests/x87check_test.py <<'PY' || return 1
@@ -1678,6 +1678,7 @@ suite_snapshot_hygiene() {
     [[ ${PIPESTATUS[0]} -eq 0 ]] || return 1
     python3 tools/tests/snapshot_hygiene.py || return 1
     python3 tools/tests/stack_arg_hazard.py || return 1
+    python3 tools/tests/int_for_float_test.py || return 1
     # save-stated sdk objects hold no cached environment switch (#126 review, finding 5)
     local m
     local -a SDL_CFLAGS=()

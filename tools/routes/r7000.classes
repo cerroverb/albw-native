@@ -4,7 +4,4 @@
 # Written by `tools/route_gate.sh save NAME --accept-class X | --rebaseline`.
 renderer Mesa | llvmpipe
 prefix 2667 b9ec047fed
-A 7001 eb91ab3735 -
-B 7001 72845cd582 2668
-C 7001 12e5eacfff 2669
-D 7001 d067df11f7 2670
+A 7001 7356d41810 -

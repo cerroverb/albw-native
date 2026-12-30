@@ -1,5 +1,8 @@
 /* compilefix: func_0034B340, the converted stage-2 text (build/decomp/ghidra_fallback/ghidra_analyzed5_v4/003/func_0034B340.c): 1 runtime type check(s) given
- * back their type-descriptor argument r1 (tools/rtti_arg_fix.py, BOOT_LOG 159). */
+ * back their type-descriptor argument r1 (tools/rtti_arg_fix.py, BOOT_LOG 159).
+ * TagCameraAdjuster gives the camera its place to look at. The weight of the point is a whole number in r2: EU 0034B3F8 mov r2, #1,
+ * 0034B408 bl 001E8440. The text gave the number to a float parameter: C made 1.0f of it, 0x3F800000, and 002E15CC, which reads the
+ * word as a count (times 0.05 a frame, at most 1), gave the point its full pull at once. Now the bits. (BOOT_LOG 249) */
 #include "ghidra_types.h"
 
 extern int func_00100174(int *param_1);
@@ -58,7 +61,7 @@ LAB_0034b3ac:
     *(char *)(param_1 + 0x326) = cVar1;
     if (puVar2 == (undefined4 *)0x0) goto LAB_0034b40c;
   }
-  func_001E8440(*(int *)(*DAT_0034b430 + 0x18),param_1 + 8,1);
+  func_001E8440(*(int *)(*DAT_0034b430 + 0x18),param_1 + 8,ALBW_AS_F32(1));
 LAB_0034b40c:
   func_004ECEFC(param_1);
   return (undefined4)param_1;

@@ -1,5 +1,8 @@
 /* compilefix: USA 0015B77C, the converted stage-2 text with z of the hit point
- * (a vector returned in s0..s2 on ARM: BOOT_LOG 178). */
+ * (a vector returned in s0..s2 on ARM: BOOT_LOG 178).
+ * EnemyMedium gives the camera a point to look at. The weight of the point is a whole number in r2: EU 0015B854 mov r2, #1,
+ * 0015B860 bl 001E8500. The text gave the number to a float parameter: C made 1.0f of it, 0x3F800000, and 002E15CC, which reads the
+ * word as a count (times 0.05 a frame, at most 1), gave the point its full pull at once. Now the bits. (BOOT_LOG 249) */
 #include "ghidra_types.h"
 
 extern int func_00115C70(float *param_1,float *param_2,float *param_3);
@@ -51,7 +54,7 @@ undefined4 func_0015B77C(int param_1,int param_2,undefined4 param_3,float *param
     *(float *)(albw_frame + 0x28) = albw_s012_get()[2];
     local_1c = *(undefined4 *)(param_1 + 0xc);
     param_3 = 1;
-    func_001E8500(iVar4,&local_20,1,DAT_0015b880);
+    func_001E8500(iVar4,&local_20,ALBW_AS_F32(1),DAT_0015b880);
   }
   return func_004F68AC(param_1,param_2,param_3,param_4);
 }

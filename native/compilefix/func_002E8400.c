@@ -1,5 +1,9 @@
 /* compilefix: USA 002E8400, the converted stage-2 text.
- * Fixed (BOOT_LOG 186): the two camera calls pass their vector and value, as the ARM does. */
+ * Fixed (BOOT_LOG 186): the two camera calls pass their vector and value, as the ARM does.
+ * The third word of 001E8500 is a whole number in r2, the weight of the point: EU 002E85E8 mov r2, #0xa, 002E881C mov r2, #0x64.
+ * The text gave it to a float parameter: C made 10.0f and 100.0f of them, 0x41200000 and 0x42C80000. 002E15CC reads the word as a
+ * count (times 0.05 a frame, at most 1): 10 is half of the rest per frame, and the text's was all of it. 100 is all of it either
+ * way. Now the bits. (BOOT_LOG 249) */
 // MAPFIX-INTEGRATED v1
 #include "ghidra_types.h"
 
@@ -162,7 +166,7 @@ undefined4 func_002E8400(int param_1,int param_2,float *param_3,float *param_4)
           uStack_4c = *(undefined4 *)(param_1 + 0xc04);
           func_00115C54(&local_54,&local_54,DAT_002e8848);
           param_3 = (float *)0x64;
-          func_001E8500(iVar5,&local_54,100,fVar13);
+          func_001E8500(iVar5,&local_54,ALBW_AS_F32(100),fVar13);
         }
       }
     }
@@ -184,7 +188,7 @@ undefined4 func_002E8400(int param_1,int param_2,float *param_3,float *param_4)
         func_0068A560(&local_54,&local_60,(float *)(param_1 + 0xddc),fVar13);
         func_004D838C(pfVar11,&local_54,ALBW_AS_F32(uVar15),fVar12,fVar14);
         if (iVar7 != 0) {
-          func_001E8500(iVar7,pfVar11,10,ALBW_AS_F32(((ulonglong)uVar15 >> 0x20)));
+          func_001E8500(iVar7,pfVar11,ALBW_AS_F32(10),ALBW_AS_F32(((ulonglong)uVar15 >> 0x20)));
         }
       }
       func_00115C70(&local_60,(float *)(param_1 + 0xddc),(float *)(param_1 + 0xe30));

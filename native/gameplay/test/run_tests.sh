@@ -86,6 +86,28 @@ P32=1 run call_args -Idecomp/include -Wno-error=int-conversion -Wno-error=incomp
     native/compilefix/func_00548B78.c native/compilefix/func_004C9684.c native/compilefix/func_004B7460.c \
     native/compilefix/func_00555CF8.c \
     $G/func_00115C54.c $G/func_00115C70.c $G/func_00115D70.c $G/func_00115DC8.c
+# found by running converted functions beside the game's own code (BOOT_LOG 249)
+TEXT=(-Idecomp/include -fwrapv -ftrivial-auto-var-init=zero -Wno-error=int-conversion -Wno-error=incompatible-pointer-types)
+P32=1 run approach "${TEXT[@]}" $G/test/approach_test.c \
+    native/compilefix/func_0036ED40.c native/compilefix/func_0015AF20.c native/compilefix/func_001A786C.c \
+    native/compilefix/func_002AA4C8.c native/compilefix/func_0028FE68.c native/compilefix/func_0050A500.c \
+    native/compilefix/func_001282AC.c native/compilefix/func_00318C78.c native/compilefix/func_0031280C.c \
+    native/compilefix/func_0050A95C.c native/compilefix/func_0027C590.c native/compilefix/func_0029FBDC.c $G/func_00115C54.c \
+    $G/func_00115C70.c $G/func_00115D70.c
+P32=1 run sign_tests "${TEXT[@]}" $G/test/sign_tests_test.c \
+    native/compilefix/func_00454CB8.c native/compilefix/func_00469774.c native/compilefix/func_00448A94.c \
+    native/compilefix/func_00393648.c native/compilefix/func_00393644.c native/compilefix/func_001AD140.c native/compilefix/func_00266858.c \
+    native/compilefix/func_002EA8F8.c native/compilefix/func_002F1B2C.c native/compilefix/func_0016BCBC.c \
+    native/compilefix/func_00564398.c native/core/crt_aeabi.c
+P32=1 run camera_focus "${TEXT[@]}" $G/test/camera_focus_test.c \
+    native/compilefix/func_0021EF8C.c native/compilefix/func_00267404.c native/compilefix/func_002A2A34.c \
+    native/compilefix/func_00224658.c native/compilefix/func_00328634.c native/compilefix/func_00328730.c \
+    native/compilefix/func_00328738.c native/compilefix/func_0032D154.c native/compilefix/func_0034B340.c \
+    native/compilefix/func_0015B77C.c native/compilefix/func_002E8400.c native/compilefix/func_002E15CC.c $G/func_00115C54.c \
+    $G/func_00115C70.c $G/func_00115D70.c
+P32=1 run results "${TEXT[@]}" $G/test/results_test.c \
+    native/compilefix/func_0024E128.c native/compilefix/func_001E78AC.c native/compilefix/func_002B3834.c \
+    native/compilefix/func_00311C94.c $G/func_00115C54.c $G/func_00115C70.c $G/func_00115DC8.c
 # #175 / BOOT_LOG 236: a decomp object exporting a thunk as a weak alias of a stale local copy of its target
 # (tools/build_decomp.py's flags and objcopy steps for that job), linked with the native/compilefix files of
 # both addresses that exist.   thunk_alias NAME SNAPSHOT_SOURCE TARGET THUNK TEST

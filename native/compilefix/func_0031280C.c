@@ -1,5 +1,8 @@
 /* compilefix: func_0031280C, the converted stage-2 text (build/decomp/ghidra_fallback/ghidra_analyzed5_v4/003/func_0031280C.c) with inlined two-sided approaches
- * restored (tools/approach_fix.py, BOOT_LOG 150). */
+ * restored (tools/approach_fix.py, BOOT_LOG 150).
+ * The second one, with a flag, was still one-sided (BOOT_LOG 249): the push along his look (+0xA2C) towards -0.3 by a fifth
+ * of the way, at least 0.01 (EU 3129FC vcmpe value, target ; 312A04 bhs 312A28 ; 312A28 movle r7, #1 ; 312A2C ble ;
+ * 312A30 vsub ; 312A34..312A58). He starts it at -1.5 (00313150), below its target, where the text was right. */
 #include "ghidra_types.h"
 
 extern int func_001157FC(float *param_1,float *param_2,float *param_3);
@@ -52,6 +55,19 @@ static float albw_approach(float v, float t, float s) {
     return v;
 }
 #endif
+/* the inlined two-sided approach with its flag (BOOT_LOG 249): *v -> t by s, no overshoot. 1: arrived. Equal (or a NaN):
+ * arrived, nothing stored (EU `bhs`, then `movle; ble` on the same flags) */
+static int albw_arrive(float *v, float t, float s) {
+    float c = *v, n;
+    if (c < t) { n = c + s; if (t <= n || c > n) { *v = t; return 1; } }
+    else {
+        if (!(c > t)) return 1;
+        n = c - s;
+        if (n <= t || n > c) { *v = t; return 1; }
+    }
+    *v = n;
+    return 0;
+}
 void func_0031280C(int param_1)
 
 {
@@ -146,15 +162,7 @@ void func_0031280C(int param_1)
     if ((fVar8 <= fVar6) && (fVar8 = fVar6, fVar10 < fVar6)) {
       fVar8 = fVar10;
     }
-    fVar8 = fVar9 + fVar8;
-    if ((DAT_00312b20 <= fVar8) || (fVar8 < fVar9)) {
-      bVar1 = true;
-      *pfVar2 = DAT_00312b20;
-    }
-    else {
-      bVar1 = false;
-      *pfVar2 = fVar8;
-    }
+    bVar1 = albw_arrive(pfVar2,DAT_00312b20,fVar8);
     local_ac = *(undefined4 *)(param_1 + 0xa2c);
     local_9c = *(undefined4 *)(DAT_00312b28 + 4);
     local_8c = *(undefined4 *)(DAT_00312b28 + 8);
