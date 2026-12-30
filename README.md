@@ -624,10 +624,11 @@ Public License, version 2 or (at your option) any later version (GPL-2.0-or-late
 [LICENSE](LICENSE). Code contributed before the change to the GPL was released under the MIT
 license, whose notice is kept in [LICENSE.MIT](LICENSE.MIT). The license does not cover the game or
 its data. The decompiled sources in `decomp/` come from albw-decomp-ai (and Ghidra), so the port's
-license does not cover them. Upstream is MIT licensed (commit
-`74ea4a6a`), with acknowledgements (`cb02f2b5`) and fork credits (`2fd61a92`). The snapshot mixes
-matched sources from upstream `c84a86aa` and `10a229df` that pass the port's gates with sources kept
-from an earlier snapshot (`9b615ded`): see [decomp/README.md](decomp/README.md).
+license does not cover them. Upstream is MIT licensed (commit `74ea4a6a`; its license is in
+[decomp/LICENSE](decomp/LICENSE) and in every package), with acknowledgements (`cb02f2b5`) and fork
+credits (`2fd61a92`). The snapshot mixes matched sources from upstream `c84a86aa` and `10a229df` that
+pass the port's gates with sources kept from an earlier snapshot (`9b615ded`): see
+[decomp/README.md](decomp/README.md).
 
 ## Legal
 

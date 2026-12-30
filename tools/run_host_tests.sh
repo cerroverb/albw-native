@@ -154,6 +154,8 @@ suite_scripts_and_metadata() {
             echo "appimagetool_pin_check passes $mk with \"$cut\" applied" >&2; return 1
         fi
     done
+    # every package's licence texts, among them the MIT notice that has to go with albw-decomp-ai's functions
+    bash tools/tests/licenses_test.sh || return 1
     # gen_ssmap.py on an lld (ARM64) map: padded rows and absolute object paths keep the save ranges
     python3 tools/arm64/map_test.py || return 1
     # build_apk.sh's ARM64 check on the staged libraries: refuses a libmain.so of the other layout (ALBW_ODIN_LAYOUT)

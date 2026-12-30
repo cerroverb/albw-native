@@ -7,6 +7,7 @@ mkdir -p "$1"
 OUT=$(cd "$1" && pwd)
 cd "$(dirname "$0")/.."
 cp LICENSE LICENSE.MIT packaging/licenses/*.txt "$OUT/"
+cp decomp/LICENSE "$OUT/albw-decomp-ai-MIT.txt"
 cp third_party/wayland/COPYING-wayland "$OUT/Wayland.txt"
 cp third_party/wayland/COPYING-wayland-protocols "$OUT/Wayland-protocols.txt"
 # stb_image: its licence is the last comment of the header

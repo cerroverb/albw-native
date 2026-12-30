@@ -7,9 +7,11 @@ yet. They are stored here as this port converts and compiles them, so the reposi
 own (`tools/export_snapshot.py` writes this folder, `tools/build_decomp.py --snapshot decomp`
 compiles it).
 
-Upstream is MIT licensed (`Copyright (c) 2026 albw-decomp-ai contributors`, commit `74ea4a6a`), with
-an Acknowledgements section (`cb02f2b5`) and credits for the matches contributed by the Zamanax and
-mmaupas forks (`2fd61a92`). The port's own MIT license does not cover these files.
+Upstream is MIT licensed (`Copyright (c) 2026 albw-decomp-ai contributors`, commit `74ea4a6a`): its
+license is [LICENSE](LICENSE) in this folder, and every package of the port carries a copy
+(`packaging/copy_licenses.sh`). Upstream has an Acknowledgements section (`cb02f2b5`) and credits for
+the matches contributed by the Zamanax and mmaupas forks (`2fd61a92`). The port's own license does not
+cover these files.
 
 ## What the snapshot holds
 

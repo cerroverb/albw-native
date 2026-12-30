@@ -8,6 +8,7 @@ The licence covers neither the game nor its data, nor the decompiled game code (
 README in the source). No game files are included.
 
 Other parts:
+  albw-decomp-ai, game functions (MIT)       albw-decomp-ai-MIT.txt
   SDL3 (window, input, sound)                SDL3.txt
   zlib                                       zlib.txt
   Wayland headers                            Wayland.txt, Wayland-protocols.txt
