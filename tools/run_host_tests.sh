@@ -38,6 +38,7 @@ fi
 
 PASS=0
 FAIL=0
+FAILED=()
 
 run_suite() {
     local name=$1
@@ -49,6 +50,7 @@ run_suite() {
     else
         echo "[FAIL] $name" >&2
         FAIL=$((FAIL + 1))
+        FAILED+=("${name%% *}")
     fi
 }
 
@@ -285,7 +287,8 @@ PY
         tools/tests/test_ctor_sweep.py tools/indirect_args_scan.py tools/tests/test_indirect_args_scan.py \
         tools/contact_sheet.py tools/tests/contact_sheet_test.py tools/route_gate.py tools/save_compare.py \
         tools/tests/route_gate_test.py tools/x87check.py tools/tests/x87check_test.py tools/resolve_names.py \
-        tools/tests/symbol_aliases_test.py tools/signed_cast_fix.py tools/tests/signed_cast_test.py tools/void_typecheck_fix.py <<'PY' || return 1
+        tools/tests/symbol_aliases_test.py tools/signed_cast_fix.py tools/tests/signed_cast_test.py tools/void_typecheck_fix.py \
+        tools/side_by_side.py tools/sbs/*.py tools/tests/side_by_side_test.py <<'PY' || return 1
 import os, py_compile, sys
 tmp = sys.argv[1]
 for i, src in enumerate(sys.argv[2:]):
@@ -1755,7 +1758,16 @@ suite_route_gate() {
     [[ ${PIPESTATUS[0]} -eq 0 ]]
 }
 
-# --- 5h. native/symbol_aliases*.txt: a name with an address in it leads to the function at that address, and every
+# --- 5h. tools/side_by_side.py: our functions beside the game's own code, here on a made-up game (needs the Python packages of
+# tools/sbs/requirements.txt: in ALBW_SBS_PYTHON's or build/sbs/venv's python3, else in the system's; skipped without them) ---
+suite_side_by_side() {
+    local py=${ALBW_SBS_PYTHON:-python3}
+    [[ -z ${ALBW_SBS_PYTHON:-} && -x build/sbs/venv/bin/python ]] && py=build/sbs/venv/bin/python
+    "$py" tools/tests/side_by_side_test.py 2>&1 | tail -40
+    [[ ${PIPESTATUS[0]} -eq 0 ]]
+}
+
+# --- 5i. native/symbol_aliases*.txt: a name with an address in it leads to the function at that address, and every
 # function named is in the address map (BOOT_LOG 250; no ROM, no build) ---
 suite_symbol_aliases() {
     python3 tools/tests/symbol_aliases_test.py 2>&1 | tail -8
@@ -1966,6 +1978,7 @@ run_suite "indirect_args (indirect_args_scan.py CFG reaching writes, BOOT_LOG 22
 run_suite "contact_sheet (tools/contact_sheet.py on generated ALBW_SHOT PPMs)" suite_contact_sheet
 run_suite "route_gate (tools/route_gate.py classes / log / stress verdicts, tools/save_compare.py)" suite_route_gate
 run_suite "symbol_aliases (names of matched sources against the addresses in them)" suite_symbol_aliases
+run_suite "side_by_side (tools/side_by_side.py on a made-up game: every kind of planted mistake is found)" suite_side_by_side
 run_suite "native/core" suite_core
 run_suite "native/framework" suite_framework
 run_suite "native/gameplay" suite_gameplay
@@ -1983,5 +1996,6 @@ else
 fi
 
 echo "----------------------------------------"
-echo "host tests summary: $PASS passed, $FAIL failed (arches: ${ARCHES[*]})"
+# (the failed ones by name: the warnings of the suites behind them fill a CI log)
+echo "host tests summary: $PASS passed, $FAIL failed (arches: ${ARCHES[*]})${FAILED[*]:+: ${FAILED[*]}}"
 [[ $FAIL -eq 0 ]]

@@ -226,7 +226,7 @@ Sources: Arm Cortex-A76/A78 TRMs; Arm KA006014; Linux kernel docs, *Asymmetric 3
 Not built unless a measured need appears (one line each, so nobody rebuilds the reasoning):
 
 - **Multi-function TUs (formerly Wave 3).** If ever: an explicit per-address symbol map in `jobs.json`; vtables/RTTI/class statics covered by G1.3; TUs with more than one static constructor excluded (`static_init()`, lines 826-838, binds one); a TU with any flagged or missing primary falls back whole; an assertion that each aliased symbol's value is 0 (objects use `-ffunction-sections`, line 848). No per-function fallback.
-- **`native/` override retirement (formerly Wave 4)** and the Unicorn ARM-vs-x86 differential harness it would need (formerly G2.2); the ROM-free `qemu-arm` same-source variant.
+- **`native/` override retirement (formerly Wave 4)**; the ROM-free `qemu-arm` same-source variant. (The Unicorn ARM-vs-x86 differential harness it would need, formerly G2.2, was parked here until a measured need appeared; it did on 2026-12-29: [SPEC-side-by-side-check](SPEC-side-by-side-check.md).)
 - **Open-loop replays** (`ALBW_REPLAY` scenarios, `replay_lint`, multi-run qualification) and a fixed-seed RNG switch: routes replace them.
 - **Hand-written boss and endgame routes:** not writable with route steps; the sweep covers loading.
 - **A general bisection tool** with delta debugging.

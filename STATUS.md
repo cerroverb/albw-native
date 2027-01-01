@@ -78,6 +78,7 @@ crashes and for lost saves.
 | [SPEC-player-names-i18n](docs/specs/SPEC-player-names-i18n.md) | Arabic names in v0.8.0 (PR #182). Phase 1, accented names typed on a keyboard: in v0.8.0 (PR #194). Phase T (Arabic names readable in other languages) follows it and does not block 1.0; Phase 2 (accents by controller and touch) parked until after 1.0 |
 | [SPEC-menu-language](docs/specs/SPEC-menu-language.md) | Admitted during the freeze by the owner (#193). In v0.8.0: the Esc menu in the eight supported languages (the marking of the texts, PR #198; fonts and text path, PR #200; the languages, the setting and the globe button, PR #203) and the globe on the title screen (PR #211). Does not block 1.0. No native speaker has read the translations yet. Text outside the game window: parked until after 1.0 |
 | [SPEC-matched-coverage-scaling](docs/specs/SPEC-matched-coverage-scaling.md) | Waves 1-2 and W0.1 dropped (coverage % has no player value). Kept: the L1, L5 and L7 fixes only, not done yet |
+| [SPEC-side-by-side-check](docs/specs/SPEC-side-by-side-check.md) | 1.0 work, admitted by the owner on 2026-12-29, and done: the checker (`tools/side_by_side.py`) and the corrections that came of it (271 functions, PRs #222 and #224, in v0.8.2; 26 more, PR #228, found on the memory of the running game). The last pass over all functions found nothing new. To be run again before a release and after a change of the converter |
 | [SPEC-high-refresh](docs/specs/SPEC-high-refresh.md) | Parked until after 1.0 |
 | [SPEC-fsr1-present-upscale](docs/specs/SPEC-fsr1-present-upscale.md) | Parked ("do not build now") |
 | [SPEC-android-translation-import](docs/specs/SPEC-android-translation-import.md) | Parked until after 1.0 |
@@ -265,7 +266,7 @@ an in-game save fixes it.
 ## Working notes
 
 - **Host test suite (no ROM required):** `bash tools/run_host_tests.sh` (or
-  `ALBW_HOST_TESTS_NO_32BIT=1 bash tools/run_host_tests.sh` on hosts without multilib). Runs 24
+  `ALBW_HOST_TESTS_NO_32BIT=1 bash tools/run_host_tests.sh` on hosts without multilib). Runs 25
   always-on suites, the ones CI runs on pushes to `master` and on pull requests (`.github/workflows/host-ci.yml`):
   tripwires, script and metadata checks, render / platform / layout / save-state / build-cache /
   ARM64-tool tests, and `native/{core,framework,gameplay,hot,refs/lms,audio}`; the list is in
