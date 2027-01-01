@@ -124,7 +124,7 @@ profile.
 
 The releases v0.6.1 to v0.7.0 have a 32-bit (`armeabi-v7a`) APK on their
 [release page](https://github.com/spacestate1/albw-native/releases) (v0.3.0–v0.5.0 had none). There is no APK of
-v0.8.0 or v0.8.1 yet: it has to be signed with the same key as v0.7.0, or it would not install over it. To build
+v0.8.0 to v0.8.2 yet: it has to be signed with the same key as v0.7.0, or it would not install over it. To build
 one from source, run `packaging/android/build_apk.sh` after
 `python3 tools/build_decomp.py --snapshot decomp --arch android` (needs the Android SDK and NDK).
 
@@ -576,7 +576,7 @@ error before a window opens, the AppImage shows the end of the log in a dialog (
 
 ## Status
 
-Working (as of **v0.8.1**): boot, title, file select, saving and loading (with automatic backups),
+Working (as of **v0.8.2**): boot, title, file select, saving and loading (with automatic backups),
 save states with dual-screen thumbnails (same build; states from another version may not load); the
 overworld (Hyrule and Lorule), houses, items, combat, wall merging, dungeons, the final boss, the
 post-boss cutscenes and the credits on Linux and Windows; the European and the American ROM; English,
