@@ -163,7 +163,8 @@ uint32_t albw_os_current_thread_id(void);
 - **TLS slots** (0010E294 / 0010EDBC) store u32 values, and sead stores a `Thread*` there.
   That truncates on 64-bit and needs a pointer-sized slot design together with whoever owns
   the TLS block.
-- **Flush-to-zero.** 00106314 is a no-op, so x86 keeps denormals where the 3DS set
-  flush-to-zero. Tiny float differences are possible.
+- **Flush-to-zero.** 00106314 sets it for results only (FTZ, not DAZ): a tiny number that is loaded
+  keeps its value, since converted texts hold whole numbers in floats (BOOT_LOG 149). On ARM the
+  host's IEEE mode stays. Tiny float differences are possible.
 - **Symbol ownership.** 00104248, 00106314 and 00106348 were unresolved, with no source.
   They are defined here, so another file must not define them too.

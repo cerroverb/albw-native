@@ -109,10 +109,10 @@ P32=1 run results "${TEXT[@]}" $G/test/results_test.c \
     native/compilefix/func_0024E128.c native/compilefix/func_001E78AC.c native/compilefix/func_002B3834.c \
     native/compilefix/func_00311C94.c $G/func_00115C54.c $G/func_00115C70.c $G/func_00115DC8.c
 # found by a full pass of tools/side_by_side.py (BOOT_LOG 250), with the flags tools/link.sh gives decompiled code
-found() {   # name of the test, addresses of the functions it runs (corrected texts, native ones)
+found() {   # name of the test, addresses of the functions it runs (corrected texts, native ones), or a file of native/compilefix with several
     local name=$1 a d s=(); shift
     for a in "$@"; do
-        for d in compilefix game gameplay; do [ -f native/$d/func_$a.c ] && { s+=("native/$d/func_$a.c"); break; }; done
+        for d in compilefix/func_ game/func_ gameplay/func_ compilefix/; do [ -f "native/$d$a.c" ] && { s+=("native/$d$a.c"); break; }; done
     done
     # (a float beyond the numbers that it is cast to stops the program: ARM gives another one than the PC)
     P32=1 run "$name" -DALBW_V4 -include native/albw_native.h -fno-strict-aliasing -fstack-protector-strong -fsanitize=float-cast-overflow \
@@ -147,6 +147,11 @@ found found_24 00359794 003A42E8
 found found_25 00558370 002E12C0
 found found_26 0023A9A8
 found found_27 00394E74
+found found_28 004E8860 004E0E44 004E86FC 004E0400 answers_handed_on 00567198 0034CE10 $MATH
+for m in 32 64; do
+    clang -m$m -fms-extensions -fsyntax-only -std=gnu11 -Wall -Wextra -Werror -Inative/include "${TEXT[@]}" -include native/albw_native.h \
+        $G/test/found_28_answers.c || { echo "TEST FAILED: found_28_answers -m$m"; fail=1; }
+done
 found text_width 00583678
 P32=1 run matched_sources -Idecomp/include $G/test/matched_sources_test.c native/compilefix/item_button_released.c \
     native/compilefix/func_00459ECC.c native/compilefix/func_0045A89C.c native/compilefix/func_0058D794.c native/compilefix/func_0041C888.c

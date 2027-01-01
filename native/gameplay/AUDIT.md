@@ -198,7 +198,8 @@ Recommendation (the patch):
    FTZ|DAZ (`_mm_setcsr(_mm_getcsr() | 0x8040)`, helper `albw_fp_set_3ds_mode`), and
    `native/runtime/entry.c` calls the same helper for the main thread after `plat_init` (so
    SDL/GL initialise in IEEE mode). FZ on ARM flushes denormal inputs and results, hence both
-   DAZ and FTZ. This only affects SSE code, another reason for (1).
+   DAZ and FTZ. This only affects SSE code, another reason for (1). (Since BOOT_LOG 149 FTZ alone:
+   converted texts hold whole numbers in floats, which DAZ reads as 0.)
 3. Not reproducible: DN (ARM returns the default NaN 0x7FC00000 for every NaN result; x86
    propagates the operand NaN and its own default is 0xFFC00000, sign bit set). It matters
    where the game compares float BIT PATTERNS as signed integers (the inlined chase clamps

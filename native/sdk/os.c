@@ -41,8 +41,8 @@
 #include <xmmintrin.h>
 #endif
 
-/* the 3DS game threads' VFP mode (FPSCR 0x03000000) on the host SSE unit: FTZ | DAZ */
-/* FTZ only (bit 15): results that would be denormal become 0, as with the 3DS FZ mode. NOT DAZ
+/* the 3DS game threads' VFP mode (FPSCR 0x03000000) on the host SSE unit.
+ * FTZ only (bit 15): results that would be denormal become 0, as with the 3DS FZ mode. NOT DAZ
  * (bit 6): the converted Ghidra text keeps many integer flags / pointers in float-typed variables
  * (`local_244 = ALBW_AS_F32((uint)(a == b))`, `local_78 = 1.4013e-45`) and tests them with
  * `!= 0.0`, where the ARM code tests the integer register; under DAZ those small bit patterns read
@@ -924,8 +924,8 @@ void func_00106348(int32_t n) { (void)n; }
 
 /* USA 00106314  per-thread VFP init `vmsr fpscr, 0x03000000` (FZ flush-to-zero + DN default
  * NaN, round to nearest) run by the thread trampoline 0010994C on every game thread.
- * Native: the SSE equivalent of FZ, MXCSR FTZ (bit 15: denormal results -> 0) + DAZ (bit 6:
- * denormal inputs read as 0); rounding stays round-to-nearest. DN (default NaN 0x7FC00000) has
+ * Native: albw_fp_set_3ds_mode, MXCSR FTZ (bit 15: denormal results -> 0) without DAZ (bit 6: denormal
+ * inputs read as 0; BOOT_LOG 149); rounding stays round-to-nearest. DN (default NaN 0x7FC00000) has
  * no x86 equivalent (x86 propagates the NaN operand, its own default is 0xFFC00000).
  * Requires the SSE float model (tools/link.sh / build_decomp FPFLAGS): x87 ignores MXCSR.
  * See native/gameplay/AUDIT.md "Float mode". Confidence: high. */

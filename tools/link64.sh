@@ -62,7 +62,7 @@ for f in "${PLATFORM[@]}" native/runtime/*.c native/audio/mixer.c native/audio/f
     mkdir -p $O/$sub
     EXTRA=()
     if is_game "$f" || [[ "$f" == native/x64/* || "$f" == native/refs/lms/* ]]; then
-        EXTRA=(-DALBW_LINK_GAME_003E6AA8 -Inative/route -Inative/robust -Inative/gameplay -Inative/compilefix -Inative/framework -Inative/core -Inative/hot -include native/albw_native.h -I$B/decomp64/shared/include -Idecomp/include -I../albw-decomp-ai/shared/include -w -Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=incompatible-pointer-types -Wno-error=incompatible-function-pointer-types -Wno-error=return-type)
+        EXTRA=(-DALBW_LINK_GAME_003E6AA8 -Inative/route -Inative/robust -Inative/gameplay -Inative/compilefix -Inative/framework -Inative/core -Inative/hot -include native/albw_native.h -I$B/decomp64/shared/include -Idecomp/include -I../albw-decomp-ai/shared/include -w -Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=incompatible-pointer-types -Wno-error=incompatible-function-pointer-types -Wno-error=return-type -fwrapv -ftrivial-auto-var-init=zero)  # (the last two as in link.sh: BOOT_LOG 182)
     fi
     if [[ "${ALBW_REAL_SND:-1}" == 0 && ( "$f" == native/sdk/snd.c || "$f" == native/audio/* ) ]]; then continue; fi
     if [[ "$f" == native/sdk/snd_silent.c ]]; then
@@ -78,7 +78,7 @@ for f in "${PLATFORM[@]}" native/runtime/*.c native/audio/mixer.c native/audio/f
         EXTRA+=(-I"$(dirname "$f")")
         [[ -f "$src" && "$src" -nt "$f" && "$src" -nt tools/ptr32.py ]] || python3 tools/ptr32.py --native "$f" "$src"
     fi
-    if ! [[ -f "$o" && "$o" -nt "$src" ]]; then
+    if ! [[ -f "$o" && "$o" -nt "$src" && "$o" -nt tools/link64.sh ]]; then
         for try in 1 2 3 4 5; do
             if clang "${CFLAGS[@]}" -Inative/include "${EXTRA[@]}" $SDLC -c "$src" -o "$o" 2>$O/err.txt; then break; fi
             # a symbol address stored into a 4-byte pointer: route it through ALBW_LAUNDER

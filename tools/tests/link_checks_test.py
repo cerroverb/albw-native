@@ -22,6 +22,9 @@ sys.dont_write_bytecode = True
 
 LINK_SH = os.path.join(ROOT, "tools", "link.sh")
 LINK_PY = os.path.join(ROOT, "tools", "arm64", "link.py")
+LINK64_SH = os.path.join(ROOT, "tools", "link64.sh")
+COMPILE_PY = os.path.join(ROOT, "tools", "arm64", "compile.py")
+BUILD_DECOMP = os.path.join(ROOT, "tools", "build_decomp.py")
 
 
 def read(path):
@@ -59,6 +62,35 @@ class OneSource(unittest.TestCase):
     def test_arm64_fall_through_is_fatal_by_default(self):
         """the ARM64 link always has the pinned llvm-objdump and no known hit: a new one fails the link"""
         self.assertIn("os.environ.get('ALBW_STRICT_FALLTHROUGH', '1') == '1'", read(LINK_PY))
+
+
+class ConvertedCodeFlags(unittest.TestCase):
+    """Every path compiles converted code with the meaning that it was converted with: whole numbers wrap round (-fwrapv: an angle
+    is 32 bits), and a value that the converter never set is 0 (BOOT_LOG 182). Without them clang may leave out a comparison, or the
+    rest of a function: 0034CE10 on x86-64, which link64.sh compiled without both (BOOT_LOG 253)."""
+    FLAGS = ("-fwrapv", "-ftrivial-auto-var-init=zero")
+
+    def test_native_folders(self):
+        """native/compilefix and the other folders with converted code, in the two shell scripts"""
+        for path in (LINK_SH, LINK64_SH):
+            with self.subTest(path=os.path.relpath(path, ROOT)):
+                lines = [l for l in read(path).split("\n") if "EXTRA=(-DALBW_LINK_GAME_003E6AA8" in l]
+                self.assertEqual(len(lines), 1, "the line with the options of decompiled code")
+                for flag in self.FLAGS:
+                    self.assertIn(flag, re.search(r"EXTRA=\((.*?)\)", lines[0])[1].split())
+
+    def test_link64_rebuilds_after_a_change_of_its_options(self):
+        """link64.sh keeps an object that is newer than its source; it has to be newer than the script with the options, too (the
+        others key their caches by the whole command, tools/buildcache.py)"""
+        kept = [l for l in read(LINK64_SH).split("\n") if re.search(r'-f "\$o" && "\$o" -nt "\$src"', l)]
+        self.assertEqual(len(kept), 1)
+        self.assertIn('"$o" -nt tools/link64.sh', kept[0])
+
+    def test_python_builders(self):
+        for path in (COMPILE_PY, BUILD_DECOMP):
+            with self.subTest(path=os.path.relpath(path, ROOT)):
+                for flag in self.FLAGS:
+                    self.assertRegex(read(path), "[\"']%s[\"']" % re.escape(flag))
 
 
 class StubNames(unittest.TestCase):
