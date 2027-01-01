@@ -527,7 +527,7 @@ typedef struct {
     int nromfs;
     FILE *log;            /* ALBW_SS_CONVERT_LOG=<file>: every rewritten word */
     uint32_t log_tag;
-    const uint8_t *log_base;
+    const uint8_t *log_base;   /* the part of the state that reloc goes through, and its address */
     uint32_t log_addr;
 } Conv;
 
@@ -686,24 +686,70 @@ static uint32_t frame_point_tail(Conv *c, const Sym *s, const uint8_t *oc, uint3
 #endif
 }
 
+/* a word of the converted texts' constants: the labels DAT_X, PTR_X and *RamX */
+static int pool_label(const char *n) {
+    const char *r;
+    if (*n == '_') n++;
+    if (!strncmp(n, "DAT_", 4) || !strncmp(n, "PTR_", 4)) return 1;
+    return (r = strstr(n, "Ram")) != NULL && (r - n == 1 || r - n == 2) && strspn(r + 3, "0123456789abcdef") == 8;
+}
+
+/* the bytes at q (n up to the end of the section) read like the beginning of a string: ASCII and
+ * Shift-JIS, two bytes or more, up to the final 0 or for 8 bytes (which may cut off a character); or
+ * two characters of ASCII in 16 bits. Half-width kana are no text here: with them many a number
+ * would be (0.2f is CD CC 4C 3E) */
+static int text_at(const uint8_t *q, size_t n) {
+#define ASCII(b) ((b) >= 0x20 && (b) < 0x7F)
+    size_t i = 0;
+    if (n >= 4 && ASCII(q[0]) && !q[1] && ASCII(q[2]) && !q[3]) return 1;
+    while (i < 8 && i < n && q[i]) {
+        int lead = (q[i] >= 0x81 && q[i] <= 0x9F) || (q[i] >= 0xE0 && q[i] <= 0xFC);
+        if (ASCII(q[i])) i++;
+        else if (lead && (i == 7 || (i + 1 < n && q[i + 1] >= 0x40 && q[i + 1] <= 0xFC && q[i + 1] != 0x7F))) i += 2;
+        else return 0;
+    }
+    return i >= 2;
+#undef ASCII
+}
+
 /* Heap-like memory (game heap, arena, renderer pools, static data) also holds asset bytes, floats
  * and indices that fall into the binary's range by chance. Game state points into the binary's
  * data only at saved statics (the ranges: decompiled objects' data, sdk modules) and at constants
  * in .rodata (string literals, s_* strings, tables) - not into host modules (window, renderer,
  * audio, input), .eh_frame, the dynamic symbol tables. In .rodata the target must be an object or
  * a string start. Measured on a title -> vane state: the loose rule rewrote ~1,500 random heap
- * words into host statics (menu_vtx, draw.before, the audio ring ...); this one rewrites none. */
-static int heap_target_ok(const Conv *c, const Sec *os, uint32_t v, uint32_t off, int statics) {
+ * words into host statics (menu_vtx, draw.before, the audio ring ...); this one rewrites none.
+ * .rodata has hardly a gap, though: 63,000 constants of the converted texts stand there, 8 bytes
+ * apart, and small numbers and colours are addresses of them or lie between them. A word 0903FF00,
+ * four bytes of which the first is a state, 0, became 090630E8, state -24, and the game crashed;
+ * 08FFFFFF is a colour (BOOT_LOG 251). The texts read constants by name and point only to short
+ * strings (`name = &DAT_0025d50c`, "Save"). So for the heap (statics: the program's own variables)
+ * a constant is a target if it reads like text, a table without a name (s NULL: no symbol holds v)
+ * if v is a multiple of 4, and a variable if v is one or its start. An empty text may be any byte 0:
+ * after the vtable of a string object ({vtable, text}) every start of something in .rodata is a
+ * target. at: the word, off: v's offset in s (0 without one). */
+/* the vtables of sead::SafeString and of the one with 16-bit characters: game data, at fixed addresses on
+ * Linux and Windows (on Android they move with the library, and an old state's are not recognised) */
+extern char data_006F5988[] __attribute__((weak));
+extern char data_006F599C[] __attribute__((weak));
+static int after_string_vtable(const Conv *c, const uint8_t *at) {
+    uint32_t w = at >= c->log_base + 4 ? rd32(at - 4) : 0;
+    return w && (w == (uint32_t)(uintptr_t)data_006F5988 || w == (uint32_t)(uintptr_t)data_006F599C);
+}
+static int heap_target_ok(const Conv *c, const uint8_t *at, const Sec *os, const Sym *s, uint32_t v, uint32_t off, int statics) {
     for (int r = 0; r < c->nrng; r++) {
         uint32_t a = rd32(c->rnga + r * 32), n = rd32(c->rnga + r * 32 + 4);
-        if (v >= a && v - a < n) return 1;
+        if (v >= a && v - a < n) return statics || v % 4 == 0 || (s && off == 0);
     }
     if (strcmp(os->name, ".rodata")) return 0;
-    if (off == 0) return 1;
+    if (off == 0 && (statics || (s && !pool_label(s->name)))) return 1;
+    if (off == 0 && !statics && after_string_vtable(c, at)) return 1;
     if (!c->old.ro || v < c->old.ro_addr || v - c->old.ro_addr >= c->old.ro_size) return 0;
     const uint8_t *q = c->old.ro + (v - c->old.ro_addr);
     if (statics) return q[0] >= 0x20 && q[0] < 0x7F;   /* static data may point at a merged string tail */
-    return v > c->old.ro_addr && q[-1] == 0 && q[0] >= 0x20 && q[0] < 0x7F;
+    if (!text_at(q, c->old.ro_size - (v - c->old.ro_addr))) return !s && v % 4 == 0;
+    if (s && off == 0) return 1;
+    return (v == c->old.ro_addr || q[-1] == 0) && (!s || (q[0] >= 0x20 && q[0] < 0x7F));
 }
 
 /* debug: ALBW_SS_CONVERT_OFF=kind[:heap|:range|:stack],... leaves those rewrites out (kinds: func, ret,
@@ -1090,7 +1136,7 @@ static uint32_t map_word(Conv *c, const uint8_t *at, uint32_t v, int pol) {
     }
     static int loose = -1;
     if (loose < 0) loose = getenv("ALBW_SS_CONVERT_LOOSE") != NULL;   /* debug: no heap target rules */
-    if (!loose && (pol == P_HEAP || pol == P_RANGE) && !heap_target_ok(c, os, v, off, pol == P_RANGE)) {
+    if (!loose && (pol == P_HEAP || pol == P_RANGE) && !heap_target_ok(c, at, os, s, v, off, pol == P_RANGE)) {
         c->unmapped++;
         logw(c, at, v, v, "skip", s ? s->name : os->name, off);
         return v;
@@ -1217,6 +1263,21 @@ static size_t kcl_skip_span(const uint8_t *hdr, size_t avail, uint32_t va) {
     return max_end;
 }
 
+/* The word before this one is the address / 8 of a texture, in a drawing command of the GPU ({address >> 3, 0x000F0085}; 0x95 and
+ * 0x9D: the second and the third texture). The game's memory holds some 3,700 of them. They are multiples of 16, as the starts of
+ * most functions are, and in the same range: in five states 10 to 275 of them equalled one. Moved with the function, they drew
+ * other bytes of the memory (Link's bed was gone, BOOT_LOG 251). */
+static int after_texture_address(uint32_t w) { return w == 0x000F0085u || w == 0x000F0095u || w == 0x000F009Du; }
+
+/* Is the word at p + o the flag of a layout's animation (nw::lyt::AnimTransformBasic, vtable 006EFEC0: one byte at +0x14)? The game does
+ * not clear the three bytes beside it, and they may be the rest of an old pointer: in Skull Woods the word 08B4F600, flag 0 = off, was
+ * the start of a function too. Moved with it, it was 08B4F2C0, and the animation ran (BOOT_LOG 251). Any flag can lie like that, but
+ * nothing else tells it from a pointer: a callback in front of its argument looks the same. */
+extern char albw_ro[] __attribute__((weak));   /* the game's constants, 00693000 and on: at a fixed address but on Android */
+static int animation_flag(const uint8_t *p, size_t o) {
+    return albw_ro && o >= 0x14 && rd32(p + o - 0x14) == (uint32_t)(uintptr_t)albw_ro + (0x006EFEC0u - 0x00693000u);
+}
+
 static void reloc(Conv *c, uint8_t *p, size_t len, uint32_t addr, int pol) {
     static int loose = -1;
     if (loose < 0) loose = getenv("ALBW_SS_CONVERT_LOOSE") != NULL;
@@ -1247,6 +1308,8 @@ static void reloc(Conv *c, uint8_t *p, size_t len, uint32_t addr, int pol) {
                 }
             }
         }
+        if (!loose && pol != P_STACK && len - o >= 8 && after_texture_address(rd32(p + o + 4))) continue;
+        if (!loose && pol == P_HEAP && animation_flag(p, o)) continue;
         uint32_t v = rd32(p + o), w = map_word(c, p + o, v, pol);
         if (w != v) memcpy(p + o, &w, 4);
     }

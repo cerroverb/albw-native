@@ -102,6 +102,19 @@ A relink moves code and native statics. Loading a state of another build rewrite
   objects / string starts count; stacks and register contexts also map return addresses, when the
   function is unchanged (same size; differences only in relocated operands). String literals are
   matched by their bytes.
+- The game heap is full of numbers that are such an address by chance (BOOT_LOG 251). So there
+  - a constant of the converted texts (`DAT_X`; 63,000 of them, 8 bytes apart) counts only if it
+    reads like text (`text_at`);
+  - unnamed data only at a multiple of 4 or where a string begins, a variable only at a multiple of
+    4 or at its own start;
+  - after the vtable of a string object (`{vtable, text}`, sead::SafeString) every start of an object
+    or a constant and all unnamed data count: an empty text is a byte 0 somewhere;
+  - the address of a texture in a drawing command never counts (`{address >> 3, 0x000F0085}`, 0x95,
+    0x9D; not in the program's own variables either);
+  - the flag of a layout's animation (one byte at +0x14, `animation_flag`) never counts: the game does not
+    clear the three bytes beside it, so the word may be a 0 over the rest of an old pointer.
+  The two rules that go by a vtable need it at the same address in both builds: so it is on Linux and
+  Windows, not on Android, where the game's data move with the library.
 - The renderer's op pool (`POOL`) is taken over as it is: its records are packed without alignment and
   none of their addresses points into the program (BOOT_LOG 244). VRAM too.
 - Static data moves symbol by symbol into this build's ranges; the fixed game data and the named

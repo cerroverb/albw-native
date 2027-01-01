@@ -30,6 +30,7 @@ void ss_section(SsBuf *b, uint32_t tag, const void *p, size_t n) { (void)b; (voi
 int albw_mem_ss_region(int i, uint8_t **base, uint32_t *committed) { (void)i; (void)base; (void)committed; return -1; }
 uint32_t g_ss_fp_tail_frame;
 char albw_ss_fp_tail[1];
+char data_006F5988[16], data_006F599C[16], albw_ro[0x5CEC0 + 16];
 #endif
 
 static int fails, checks;
@@ -447,6 +448,156 @@ static void test_sections(void) {
     CHECK_EQ(ps.n, 2 + sizeof S / sizeof *S, "parts of the state");
     for (unsigned i = 0; i < sizeof S / sizeof *S && (int)i + 2 < ps.n; i++) CHECK_EQ(ps.b[i + 2].pol, S[i].pol, S[i].tag);
 }
+
+/* a texture's address / 8 in a drawing command equals the start of a function by chance: it is no pointer and stays. Any other
+ * word of the game's memory with that value is one */
+static void test_texture_addresses(void) {
+    static uint8_t cur_mem[0x3000] __attribute__((aligned(16)));
+    uint32_t f = TEXT_AT + 0x128, g = (uint32_t)(uintptr_t)cur_mem + 0x128;  /* func_004A1408 in the old and in this program */
+    Conv c;
+    memset(&c, 0, sizeof c);
+    Image cur;
+    if (build_image(&c.old, 0, 0x128, TEXT_AT) || build_image(&cur, 0, 0x128, g - 0x128)) { fails++; return; }
+    c.cur = &cur;
+    c.old_lo = TEXT_AT;
+    c.old_hi = TEXT2_AT + 0x1000;
+    const uint32_t was[] = {f, 0x000F0085, f, 0x000F0095, f, 0x000F009D,     /* the first, second and third texture's address */
+                            f, 0x000F0082, f, 0x000F008E, f, 0, f, f, 0x000F0084, f};
+    const uint32_t want[] = {f, 0x000F0085, f, 0x000F0095, f, 0x000F009D,
+                             g, 0x000F0082, g, 0x000F008E, g, 0, g, g, 0x000F0084, g};
+    for (int pol = P_HEAP; pol <= P_RANGE; pol += P_RANGE - P_HEAP) {
+        uint32_t w[sizeof was / sizeof *was];
+        memcpy(w, was, sizeof w);
+        reloc(&c, (uint8_t *)w, sizeof w, 0, pol);
+        for (unsigned i = 0; i < sizeof w / sizeof *w; i++) {
+            char what[64];
+            snprintf(what, sizeof what, "%s, word %u", pol == P_HEAP ? "the game's memory" : "a variable", i);
+            CHECK_EQ(w[i], want[i], what);
+        }
+    }
+    free_image(&c.old);
+    free_image(&cur);
+}
+
+/* the flag of a layout's animation, one byte at +0x14, over the rest of an old pointer: the word is no pointer, whatever it is the
+ * address of. Moved, an animation that was switched off ran. A callback in front of its argument looks the same and is one */
+static void test_animation_flag(void) {
+    static uint8_t cur_mem[0x3000] __attribute__((aligned(16)));
+    uint32_t f = TEXT_AT, g = (uint32_t)(uintptr_t)cur_mem, vt = (uint32_t)(uintptr_t)albw_ro + 0x5CEC0;      /* func_004A12E0 */
+    Conv c;
+    memset(&c, 0, sizeof c);
+    Image cur;
+    if (build_image(&c.old, 0, 0x128, TEXT_AT) || build_image(&cur, 0, 0x128, g)) { fails++; return; }
+    c.cur = &cur;
+    c.old_lo = TEXT_AT;
+    c.old_hi = TEXT2_AT + 0x1000;
+    enum { OBJ = 0x46E062F0 };
+    const uint32_t was[] = {f, 0, vt, OBJ, OBJ, OBJ, 0, f, f, OBJ, 0, 0, 1, f, OBJ, 0, f, 0, f};
+    const uint32_t want[] = {g, 0, vt, OBJ, OBJ, OBJ, 0, f, g, OBJ, 0, 0, 1, g, OBJ, 0, g, 0, g};
+    uint32_t w[sizeof was / sizeof *was];
+    memcpy(w, was, sizeof w);
+    reloc(&c, (uint8_t *)w, sizeof w, 0, P_HEAP);
+    for (unsigned i = 0; i < sizeof w / sizeof *w; i++) {
+        char what[64];
+        snprintf(what, sizeof what, "the flag of an animation, word %u", i);
+        CHECK_EQ(w[i], want[i], what);
+    }
+    free_image(&c.old);
+    free_image(&cur);
+}
+
+/* does it read like text: two bytes of it, a character cut off by the eighth byte, no half-width kana, no numbers */
+static void test_text(void) {
+    static const struct { const char *b; uint32_t n; int text; } T[] = {
+        {"Save\0\0\0\0", 8, 1}, {"ab\0", 3, 1}, {":\0\0\0", 4, 0}, {"\0\0\0\0", 4, 0}, {"\x83\x67\0", 3, 1}, {"\x83\x67\x83\x8B\x83\x6C\x81\x5B", 8, 1},
+        {"NPC\x8B\xE1\x97V\x8E", 8, 1}, {"NPC\x8B\0", 5, 0}, {"\xB1\xB2\0", 3, 0}, {"\xCD\xCC\x4C\x3E", 4, 0}, {"\0\0\x80\x3F", 4, 0},
+        {"U\0S\0", 4, 1}, {"U\0\0\0", 4, 0}, {"U\0S", 3, 0}, {"ab", 2, 1}, {"a", 1, 0}, {"\x83", 1, 0}, {"", 0, 0}};
+    for (unsigned i = 0; i < sizeof T / sizeof *T; i++) {
+        uint8_t *q = malloc(T[i].n ? T[i].n : 1);                                                       /* (no byte more than n) */
+        char what[32];
+        if (!q) { fails++; return; }
+        memcpy(q, T[i].b, T[i].n);
+        snprintf(what, sizeof what, "text_at, case %u", i);
+        CHECK_EQ(text_at(q, T[i].n), T[i].text, what);
+        free(q);
+    }
+}
+
+/* which words of the game's memory are pointers into the program's data. Its constants (the labels DAT_X) lie close together, so that
+ * many a number is the address of one; only a short string is pointed to (`name = &DAT_0025d50c`, "Save"). The rest: what has a name,
+ * a string, an unnamed table at a multiple of 4, a variable at a multiple of 4 */
+enum { DATA = 4 };
+#define DATA_AT 0x00300000u
+static void test_data_words(void) {
+    static uint8_t ro[2][0x1000] __attribute__((aligned(16)));               /* .rodata of the old program and of this one, 0x400 further on */
+    static const struct { const char *name; uint32_t at, size, shndx; } S[] = {
+        {"DAT_00217c28", 0x100, 0, RODATA}, {"DAT_0025d50c", 0x108, 0, RODATA}, {"DAT_005fd9f0", 0x110, 0, RODATA},
+        {"iRam0022edc4", 0x118, 0, RODATA}, {"DAT_001dc28c", 0x120, 0, RODATA}, {"s_Actor_002e3440", 0x128, 0, RODATA},
+        {"g_table", 0x140, 0x10, RODATA}, {"s_Map_004abd94", 0x300, 0, RODATA}, {"g_count", 0x20, 0x40, DATA}, {"g_flag", 0x61, 1, DATA}};
+    for (uint32_t i = 0; i < 0x100; i++) memcpy(ro[0] + 4 * i, &(float){(float)(i + 1) * 0.37f}, 4);      /* no two places alike */
+    memcpy(ro[0] + 0x100, "\0\0\0\0\x88\x59\x6F\0Save\0\0\0\0\x83\x67\x83\x8B\x83\x6C\x81\x5B\0\0\x80\x3F\0\0\x80\x3F:\0\0\0\x88\x59\x6F\0Actor\0\0", 0x2F);
+    memcpy(ro[0] + 0x1FC, "\0\0\0\0EnemyIronBall\0", 18);
+    memcpy(ro[0] + 0x220, "\0EnemyHinox\0", 12);
+    memcpy(ro[1] + 0x400, ro[0], 0x400);
+    memcpy(ro[0] + 0x300, "Map\0\0\0\0\0Octorok\0", 16);               /* the second one without a name: behind s_Map it is another one now */
+    memcpy(ro[1] + 0x700, "Map\0\0\0\0\0Armos is here\0", 22);
+    Conv c;
+    memset(&c, 0, sizeof c);
+    Image cur, *im[2] = {&c.old, &cur};
+    memset(&cur, 0, sizeof cur);
+    for (int k = 0; k < 2; k++) {
+        static Elf32_Sym t[16];
+        static char str[256];
+        uint32_t sn = 1, n = 1;
+        for (unsigned i = 0; i < sizeof S / sizeof *S; i++) {
+            t[n++] = (Elf32_Sym){sn, S[i].shndx == DATA ? DATA_AT + 0x100u * k + S[i].at : RODATA_AT + 0x400u * k + S[i].at, S[i].size,
+                                 ELF32_ST_INFO(STB_GLOBAL, S[i].size ? STT_OBJECT : STT_NOTYPE), 0, (uint16_t)S[i].shndx};
+            sn += (uint32_t)snprintf(str + sn, sizeof str - sn, "%s", S[i].name) + 1;
+        }
+        im[k]->nsec = 2;
+        im[k]->sec[0] = (Sec){RODATA_AT, 0x1000, SHF_ALLOC, ".rodata"};
+        im[k]->sec[1] = (Sec){DATA_AT, 0x1000, SHF_ALLOC | SHF_WRITE, ".data"};
+        im[k]->ro = ro[k]; im[k]->ro_addr = RODATA_AT; im[k]->ro_size = 0x1000;
+        if (image_syms(im[k], t, n, str, sn)) { fails++; return; }
+    }
+    uint8_t rnga[32] = {0};
+    memcpy(rnga, (const uint32_t[]){DATA_AT, 0x1000}, 8);
+    c.cur = &cur; c.old_lo = RODATA_AT; c.old_hi = DATA_AT + 0x1000; c.rnga = rnga; c.nrng = 1;
+    static const struct { const char *what; uint32_t at; uint32_t by; } W[] = {
+        {"the constant 0", RODATA_AT + 0x100, 0}, {"\"Save\"", RODATA_AT + 0x108, 0x400}, {"a name in Shift-JIS", RODATA_AT + 0x110, 0x400},
+        {"the constant 1.0", RODATA_AT + 0x118, 0}, {"the constant 58", RODATA_AT + 0x120, 0}, {"a string with a name", RODATA_AT + 0x128, 0x400},
+        {"a table with a name", RODATA_AT + 0x140, 0x400}, {"the inside of that table", RODATA_AT + 0x144, 0},
+        {"a table without a name", RODATA_AT + 0x180, 0x400}, {"a byte of that table", RODATA_AT + 0x183, 0},
+        {"a string without a name", RODATA_AT + 0x200, 0x400}, {"the inside of that string", RODATA_AT + 0x204, 0},
+        {"one at an odd address", RODATA_AT + 0x221, 0x400},
+        {"a variable", DATA_AT + 0x20, 0x100}, {"an element of it", DATA_AT + 0x24, 0x100}, {"a byte of it", DATA_AT + 0x25, 0},
+        {"a variable at an odd address", DATA_AT + 0x61, 0x100}};
+    for (unsigned i = 0; i < sizeof W / sizeof *W; i++) {
+        uint32_t w[2] = {W[i].at, 0};
+        reloc(&c, (uint8_t *)w, sizeof w, 0, P_HEAP);
+        CHECK_EQ(w[0], W[i].at + W[i].by, W[i].what);
+    }
+    /* an empty string, the constant 0 or the end of another string, is the text of a string object, {vtable, text} */
+    uint32_t w = RODATA_AT + 0x100, vt = (uint32_t)(uintptr_t)data_006F5988, string[] = {vt, w, w, vt, RODATA_AT + 0x20D, RODATA_AT + 0x20D};
+    reloc(&c, (uint8_t *)string, sizeof string, 0, P_HEAP);
+    CHECK_EQ(string[1], RODATA_AT + 0x500, "the empty text of a string object");
+    CHECK_EQ(string[2], RODATA_AT + 0x100, "the word after that text");
+    CHECK_EQ(string[4], RODATA_AT + 0x60D, "an empty text without a name");
+    CHECK_EQ(string[5], RODATA_AT + 0x20D, "the word after that text");
+    uint32_t wide[] = {(uint32_t)(uintptr_t)data_006F599C, w, w};                                      /* and one of 16-bit characters */
+    reloc(&c, (uint8_t *)wide, sizeof wide, 0, P_HEAP);
+    CHECK_EQ(wide[1], RODATA_AT + 0x500, "the empty text of a string object with 16-bit characters");
+    CHECK_EQ(wide[2], RODATA_AT + 0x100, "the word after that text");
+    /* the end of a string that has no name but lies behind a label: where the label went there is another string now */
+    uint32_t behind[] = {vt, RODATA_AT + 0x30F};
+    reloc(&c, (uint8_t *)behind, sizeof behind, 0, P_HEAP);
+    CHECK_EQ(behind[1], RODATA_AT + 0x30F, "an empty text behind a label");
+    /* the program's own variables do point to constants */
+    reloc(&c, (uint8_t *)&w, sizeof w, 0, P_RANGE);
+    CHECK_EQ(w, RODATA_AT + 0x500, "a pointer to a constant in a variable");
+    free_image(&c.old);
+    free_image(&cur);
+}
 #endif
 
 int main(void) {
@@ -464,6 +615,10 @@ int main(void) {
     test_pic_in_bad_record();
     test_short_record();
     test_unaligned_syms();
+    test_texture_addresses();
+    test_animation_flag();
+    test_text();
+    test_data_words();
 #endif
     if (fails) {
         fprintf(stderr, "ss_convert_test (%d-bit): %d of %d checks FAILED\n", (int)(sizeof(void *) * 8), fails, checks);
