@@ -9,7 +9,10 @@
  *    pool word, e.g. `fVar = _DAT_xxx;`, `puVar[3] = fVar;`) made bit copies [5]
  * Confidence: high for the fixes (each class checked against the EU disassembly on sample sites, this function's sites checked);
  * the function body otherwise has the fidelity of the Ghidra output (bare `return;` exits of
- * functions retyped non-void return 0, as the converter does). */
+ * functions retyped non-void return 0, as the converter does).
+ * State 0xAB, EU 0038DD9C..0038DDB8: the sign of (+0x48)->+0x28 is the sign of what goes to *(+0x38), and with 0 nothing is
+ * stored (vcmpe ; ldrgt ; bgt ; vneglo ; ldrlo ; bhs). The text turned the sign only for a not-a-number, so the value was
+ * never negative (BOOT_LOG 250). */
 #include "ghidra_types.h"
 #define CF_MATHCONST
 extern char s_cf_0038d4df[];
@@ -993,14 +996,12 @@ LAB_0038d624:
     fVar15 = func_002900EC(*(int *)(param_1 + 0x2c),1);
     fVar15 = fVar15 * DAT_0038de5c;
     if (ALBW_AS_F32(DAT_0038de60) < fVar15) {
-      if (NAN(*(float *)(*(int *)(param_1 + 0x48) + 0x28)) || NAN(ALBW_AS_F32(DAT_0038de60))) {
-        fVar15 = -fVar15;
-        pfVar6 = *(float **)(param_1 + 0x38);
+      if (*(float *)(*(int *)(param_1 + 0x48) + 0x28) > ALBW_AS_F32(DAT_0038de60)) {
+        **(float **)(param_1 + 0x38) = fVar15;
       }
-      else {
-        pfVar6 = *(float **)(param_1 + 0x38);
+      else if (*(float *)(*(int *)(param_1 + 0x48) + 0x28) < ALBW_AS_F32(DAT_0038de60)) {
+        **(float **)(param_1 + 0x38) = -fVar15;
       }
-      *pfVar6 = fVar15;
     }
     iVar7 = func_0054CF24(*(int *)(param_1 + 0x48));
     if (iVar7 != 0) {
@@ -1028,4 +1029,3 @@ switchD_0038c3e8_default:
 LAB_0038c830:
   return func_002D55D0(param_1,uVar8);
 }
-

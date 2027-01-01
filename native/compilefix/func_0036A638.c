@@ -298,7 +298,7 @@ joined_r0x0036a95c:
         }
         fVar21 = *pfVar4;
         pfVar4 = (float *)(param_1 + 0x80);
-        uVar22 = (uint)fVar21;
+        uVar22 = VectorFloatToSigned(fVar21,3);
         fVar23 = (float)VectorSignedToFloat(uVar22,(byte)(uVar17 >> 0x15) & 3);
         uVar16 = uVar17 & 0xfffffff;
         uVar17 = uVar16 | (uint)(fVar23 == fVar21) << 0x1e | (uint)(fVar21 <= fVar23) << 0x1d;

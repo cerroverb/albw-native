@@ -2,7 +2,10 @@
  * it with the reader 003FAFD8 for commands 0x2B0 / 0x228). Native fix of the generated Ghidra
  * text: the reader object at sp was never initialised ({begin, count, cursor} stores at EU
  * 002C1D40..002C1D54 dropped; `&stack0xffffeff0`), so 003FAFD8 walked garbage. Rest unchanged.
- * Confidence: high. */
+ * Confidence: high.
+ * And the list is filled up to a multiple of 16 bytes counted from its start (EU 002C1CAC sub r0, r2, sb ; 002C1CB8 tst r0,
+ * #0xf). The text took the address of the place itself, which is right only when the local lies at a multiple of 16: the list
+ * came out 8 bytes too long or too short (as in 002C3304, BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_00100118(int param_1,undefined *param_2,int param_3,int param_4);
@@ -289,7 +292,7 @@ undefined4 * func_002C1754(undefined4 *param_1)
       }
       uVar7 = uVar7 + 1;
     } while ((int)uVar7 < 0xc);
-    uVar11 = ((uint)puVar6 & 0xfffffffc) + 8;
+    uVar11 = ((uint)((char *)puVar6 - (char *)auStack_840) & 0xfffffffc) + 8;
     if (((uVar11 & 0xf) != 0) && (uVar11 = 4 - (uVar11 * 0x10000000 >> 0x1e), 0 < (int)uVar11)) {
       puVar8 = puVar6 + -1;
       if ((uVar11 & 1) != 0) {
@@ -345,4 +348,3 @@ undefined4 * func_002C1754(undefined4 *param_1)
     }
   } while( true );
 }
-

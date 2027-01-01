@@ -1,6 +1,6 @@
 # Where the port stands
 
-Last updated 2026-12-29 (latest release **v0.8.1**). Details of every fix:
+Last updated 2026-12-30 (latest release **v0.8.1**). Details of every fix:
 [native/BOOT_LOG.md](native/BOOT_LOG.md).
 
 ## Road to 1.0
@@ -33,11 +33,11 @@ after 1.0 the port moves to maintenance.
 8. **Process:** the feature freeze and release cadence below are written here, and every SPEC under
    [docs/specs/](docs/specs/) is marked implemented, parked or retired (table below).
 
-### Where it stands (2026-12-29)
+### Where it stands (2026-12-30)
 
 | # | State | What is missing |
 |---|---|---|
-| 1 | Partly met | #175 (crash on Continue after a Game Over, every platform, v0.5.0 to v0.7.0) is fixed in v0.8.0 (PR #190, BOOT_LOG 235), and the route gate's `death` route replays that path. v0.8.1 fixes a crash found by an audit: a heart or a magic bottle that loses the tool carrying it (PR #215, BOOT_LOG 240). Open: the gate runs a few fixed routes, not the whole main path |
+| 1 | Partly met | #175 (crash on Continue after a Game Over, every platform, v0.5.0 to v0.7.0) is fixed in v0.8.0 (PR #190, BOOT_LOG 235), and the route gate's `death` route replays that path. v0.8.1 fixes a crash found by an audit: a heart or a magic bottle that loses the tool carrying it (PR #215, BOOT_LOG 240). Since v0.8.1, on `master`: 271 functions are corrected that did something else than the game, or were right by luck only (PR #222, BOOT_LOG 249 and 250); a check that runs every function beside the game's own code found them (a developer tool, in a pull request of its own). Open: the gate runs a few fixed routes, not the whole main path |
 | 2 | Partly met | `save_guard` and its test shipped in v0.6.2 (PR #160): lost format record, damaged and missing slots, format, full disk. #139 (all saves lost after a crash) was closed on 2026-12-20 pointing at the backups; the crash after a Game Over was #175, fixed in v0.8.0. PR #189 (v0.8.0): a format keeps folders inside `savedata/` and never deletes through a link |
 | 3 | Partly met | Wrong-size VRAM states (PR #146) and states with a different stack frame (PR #160) are refused with a message. Open: #170 (a state made with a `.3ds` loaded with the `.cxi` of the same release reads the ROM at the wrong offsets). Unconfirmed report in #163: on v0.6.1, overwriting the same slot about ten times eventually stopped new states being created; the reporter could not reproduce it on v0.6.2 (2026-12-21), and the route gate's 31-save stress route passes on 32-bit Linux. Not run on 32-bit Windows. Since v0.8.0 the memory of a loaded state is given back before play resumes (PR #195). v0.8.1 fixes a false "damaged state (renderer)" error for states of v0.8.0 (PR #217). Loading states of another version is still best effort: of 40 made with the v0.8.0 AppImage, 35 load and five are refused with a message, because code on their saved stacks has changed (BOOT_LOG 248) |
 | 4 | Partly met | `tools/release.sh` builds the AppImage and the Windows zip only; the APK is built by hand (`packaging/android/build_apk.sh`). A non-ASCII folder probe passed on Windows 11 (PR #180, [windows/README.md](windows/README.md)); Windows 10 1903-22H2 is untested and there is no non-ASCII account smoke run in the release steps |
@@ -251,7 +251,6 @@ memory budget for the full 4K pack.
 | #70 | Misc graphical bugs | Fixed since v0.8.0: Buzz Blobs visible underground before they pop out, a Japanese sign instead of merged Link after Game Over and Quit (BOOT_LOG 245, 247). Open: cut signs/scarecrow vanish abruptly; intermittent Item/Gear button rupee-digit glitch; corner merge split; Lorule fissure invert effect; cracks not shown on the map |
 | #74 | PICA fog follow-ups from PR #73 | `003CBF44` init-time default `gr` block raw fog-off pair & multi-LUT save-state registry |
 | – | **Paused:** merged (painting) camera looks from behind on Tower of Hera floating block `+x` face (6F) | Camera yaw ~`0xC0000000` vs expected ~`0x40000000`; suspects `0034D780`, `0066FA50`, `0034F96C` |
-| – | Fire Rod ball still dark olive instead of orange (Tornado Rod fixed in v0.2.24, BOOT_LOG 202) | Needs a Fire Rod save state |
 | – | Misc older visual/scene items | Dust effect leaving Link's house, graveyard gravestone occlusion, rods on bushes, sage pink aura, slot 4 close-up, dream nebula / stripe PTCL programs (see [MISSING.md](MISSING.md)) |
 
 Open feature requests (all frozen until 1.0, see Road to 1.0): compressed ROMs (#32), hide HUD hearts/energy for OLED
@@ -265,7 +264,7 @@ an in-game save fixes it.
 ## Working notes
 
 - **Host test suite (no ROM required):** `bash tools/run_host_tests.sh` (or
-  `ALBW_HOST_TESTS_NO_32BIT=1 bash tools/run_host_tests.sh` on hosts without multilib). Runs 23
+  `ALBW_HOST_TESTS_NO_32BIT=1 bash tools/run_host_tests.sh` on hosts without multilib). Runs 24
   always-on suites, the ones CI runs on pushes to `master` and on pull requests (`.github/workflows/host-ci.yml`):
   tripwires, script and metadata checks, render / platform / layout / save-state / build-cache /
   ARM64-tool tests, and `native/{core,framework,gameplay,hot,refs/lms,audio}`; the list is in

@@ -1,6 +1,7 @@
 /* compilefix: USA 002D7168, the linked Ghidra text (ghidra_analyzed5_v4) with a lost stack store restored: the sound
  * name object {vtable, char *} was built with the vtable only (strlen of leftover stack data: BOOT_LOG 167).
- * The string "SE_PL_EVENT_SWORD_UP_AFTER_TRIFORCE" is the one the ARM code stores next to the vtable.
+ * In request 0x8E the string next to the vtable is EU 2D807C add r0, pc, #0x98 = 2D811C "SE_PL_EVENT_CROSS_SWORD_UP"
+ * (corrected in BOOT_LOG 250: it was the one of request 0x7E, EU 2D76E4, SE_PL_EVENT_SWORD_UP_AFTER_TRIFORCE).
  * Also restored: three 3-float copies whose middle word (the height) was dropped (BOOT_LOG 177). */
 #include "ghidra_types.h"
 
@@ -585,7 +586,7 @@ LAB_002d77a4:
     sVar3 = *(short *)(param_1 + 0x124);
     if (sVar3 == 0x89) {
       objStack_48[0] = (uint)ALBW_AS_U32(DAT_002d74f0);
-    objStack_48[1] = (uint)(uintptr_t)"SE_PL_EVENT_SWORD_UP_AFTER_TRIFORCE";   /* the name: the converted text lost this store */
+    objStack_48[1] = (uint)(uintptr_t)"SE_PL_EVENT_CROSS_SWORD_UP";   /* the name: the converted text lost this store */
       uVar8 = 0;
       func_004EA104(*DAT_002d74f4,(int *)objStack_48,0);
       return func_0028C8EC(*(int *)(param_1 + 0x4c),3,uVar8,piVar10);
@@ -612,4 +613,3 @@ LAB_002d77a4:
   }
   return 0;
 }
-

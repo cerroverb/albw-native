@@ -1,6 +1,9 @@
 /* USA 003B7DF4 <- EU 003B7DD0 (stage-2 Ghidra text) with dropped indirect-call arguments restored
  * (CLASS indirect call dropped arg, BOOT_LOG 129, tools/indirect_args_scan.py): vtable +0x138 (state change) at EU 003B7F4C: r2 = 1; mov r1, r2
- * (Ghidra printed (param_1,1)). */
+ * (Ghidra printed (param_1,1)).
+ * EU 003B7E00..003B7E38: has the animation come to its end? With a speed (+0x10) below 0 that is the time (+8) 0 or less, else
+ * the time (+8) equal to the length (+0x14): vcmpe speed, 0 ; blt. The text took the first way only for a not-a-number, so
+ * an animation played backwards had no end here (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_00111A64(uint *param_1);
@@ -32,7 +35,7 @@ undefined4 func_003B7DF4(int *param_1)
   iVar6 = param_1[0x12];
   iVar4 = *(int *)(*(int *)(iVar6 + 0x8dc) + 0x14);
   if (*(char *)(iVar4 + 0x1c) == '\0') {
-    if (NAN(*(float *)(iVar4 + 0x10)) || NAN(DAT_003b7f6c)) {
+    if (!(DAT_003b7f6c <= *(float *)(iVar4 + 0x10))) {
       in_fpscr = in_fpscr & 0xfffffff | (uint)(*(float *)(iVar4 + 8) == DAT_003b7f6c) << 0x1e |
                  (uint)(DAT_003b7f6c <= *(float *)(iVar4 + 8)) << 0x1d;
       bVar1 = (byte)(in_fpscr >> 0x18);
@@ -93,4 +96,3 @@ LAB_003b7f4c:
                     /* WARNING: Treating indirect jump as call */
   return (**(code **)(*param_1 + 0x138))(param_1,2,1);
 }
-

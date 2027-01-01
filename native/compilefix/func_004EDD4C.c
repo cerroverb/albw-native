@@ -1,7 +1,8 @@
-/* USA 004EDD4C (EU 004EDD24): converted Ghidra text (build/decomp, round-3 stage 2) with one fix.
- * The vtable +0x18 call passes r1 = sp (the parameter block at the frame base) and r2 = param_3
- * (EU 004EDE20..004EDE34: mov r1, sp / mov r2, r6 with r6 = param_3); Ghidra passed puVar5 and
- * dropped r2, so f_004EDEDC dereferenced a NULL argument in file select (boot stop 98). CLASS 1. */
+/* USA 004EDD4C (EU 004EDD24): converted Ghidra text (build/decomp, round-3 stage 2): do two collision shapes touch?
+ * The vtable +0x18 call gets r1 = the parameter block at the frame base, or 0 when nobody asks where they touch
+ * (param_1[7], param_2 and param_3[1] are all 0), and r2 = param_3 (EU 004EDDFC..004EDE34). Ghidra dropped r2, so
+ * f_004EDEDC dereferenced a NULL argument in file select (boot stop 98, CLASS 1). The first fix passed the block
+ * always: every test then worked out the place as well (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_004EDEFC(int param_1,float *param_2,int param_3,int param_4);
@@ -78,7 +79,7 @@ undefined4 func_004EDD4C(int *param_1,float *param_2,int param_3)
           else {
             puVar6 = (undefined1 *)0x1;
           }
-          iVar1 = (**(code **)(*param_1 + 0x18))(param_1,(undefined4 *)albw_frame,param_3);
+          iVar1 = (**(code **)(*param_1 + 0x18))(param_1,puVar5,param_3);
           if (iVar1 == 0) {
             return 0;
           }

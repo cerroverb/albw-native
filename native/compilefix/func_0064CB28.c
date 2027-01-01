@@ -10,7 +10,10 @@
  * Confidence: high for the fixes (each class checked against the EU disassembly on sample sites);
  * the function body otherwise has the fidelity of the Ghidra output (bare `return;` exits of
  * functions retyped non-void return 0, as the converter does).
- * -3.4028235e+38 without the f is a double that no float equals; it stands for the bits 0xFF7FFFFF, "none" (EU 0064DB88; BOOT_LOG 246). */
+ * -3.4028235e+38 without the f is a double that no float equals; it stands for the bits 0xFF7FFFFF, "none" (EU 0064DB88; BOOT_LOG 246).
+ * A way along the face (within 0.01 of its plane) counts only when the start is within 0.01 of the plane, on both sides: EU 64CD68
+ * vcmpe s0, -0.01 ; blt 64CEE4 ; 64CD78 vcmpe s0, 0.01 ; bhi 64CEE4. The text had lost the first half, so a start any distance behind the
+ * face was taken to be on it (BOOT_LOG 250, as in 00650A24). */
 /* An edge can be crossed when its direction against the step is between 0.1 and 0.9.
  * The ARM code tests the float BITS: bits(dot) - bits(0.1f) < 0x0199999A (unsigned). */
 #define EDGE_DIR_IN_RANGE(dot) ((uint)((int)ALBW_AS_U32(dot) - DAT_0064d804) < DAT_0064d808)
@@ -364,7 +367,7 @@ LAB_0064d098:
          CF_FBITS((ALBW_AS_F32(local_1e8) * *(float *)(iVar2 + 0x30) + ALBW_AS_F32(local_1e4) * *(float *)(iVar2 + 0x34)
          + ALBW_AS_F32(local_1e0) * *(float *)(iVar2 + 0x38)));
     pppppppfVar27 = pppppppfVar34;
-    if (ALBW_AS_F32(pppppppfVar17) <= ALBW_AS_F32(pppppppfVar30)) {
+    if (fVar28 <= ALBW_AS_F32(pppppppfVar17) && ALBW_AS_F32(pppppppfVar17) <= ALBW_AS_F32(pppppppfVar30)) {
       fVar16 = -ALBW_AS_F32(pppppppfVar30);
       iVar9 = 0;
       local_1f8[0] = (float *******)(iVar2 + 0x3c);

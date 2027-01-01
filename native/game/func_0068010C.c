@@ -2,7 +2,10 @@
  * local_e0 {cursor, read pmf {ptr, adj}}. Native fix of the generated Ghidra text: the second
  * pointer-to-member call of the reader's read function lost its object argument (the first one
  * kept it). Rest unchanged. Confidence: high. Class: no-argument `(*pcVarN)()` calls (about 190
- * converted files) - pointer-to-member / state-handler calls that lost `this`. */
+ * converted files) - pointer-to-member / state-handler calls that lost `this`.
+ * Also lost: the copy of the writer that measures the next line (centred and right-aligned text) starts at x = 0, y = 0
+ * (EU 6803C8, 6803CC and 680464, 680468 vstr s24, [sp, #0x10 / #0x14]); in the text it kept the writer's
+ * place (BOOT_LOG 250). */
 #include "ghidra_types.h"
 #include "../include/ghidra_concat44.h"
 
@@ -182,6 +185,8 @@ float albw_print_original(byte *param_1,byte *param_2,uint param_3,float fparam_
             local_f0 = fVar16;
             local_ec = fVar16;
             func_00110D44(objStack_140,param_1,0x48);
+            objStack_140[4] = 0;
+            objStack_140[5] = 0;
             func_0067FB90((byte *)objStack_140,&local_f8,(uint *)&local_d4,param_3 - (iVar6 >> 1));
             fVar15 = ALBW_AS_F32(((ulonglong)uVar21 >> 0x20));
             fVar16 = (local_f0 - local_f8) * fVar15;
@@ -198,6 +203,8 @@ float albw_print_original(byte *param_1,byte *param_2,uint param_3,float fparam_
             local_f0 = fVar16;
             local_ec = fVar16;
             func_00110D44(objStack_140,param_1,0x48);
+            objStack_140[4] = 0;
+            objStack_140[5] = 0;
             func_0067FB90((byte *)objStack_140,&local_f8,(uint *)&local_d4,param_3 - (iVar6 >> 1));
             *(float *)(param_1 + 0x10) =
                  local_c4 + (ALBW_AS_F32(((ulonglong)lVar17 >> 0x20)) - (local_f0 - local_f8));
@@ -314,4 +321,3 @@ LAB_00680614:
   (**(code **)(**(int **)(param_1 + 0x44) + 0x18))(*(int **)(param_1 + 0x44),&local_d0);
   return fVar14;
 }
-

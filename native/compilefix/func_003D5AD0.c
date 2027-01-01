@@ -1,6 +1,9 @@
 /* compilefix: func_003D5AD0, the converted stage-2 text (build/decomp/ghidra_fallback/ghidra_analyzed5_v4/003/func_003D5AD0.c) with `this` restored in 1
  * member-function-pointer call(s) by tools/pmf_this_fix.py (BOOT_LOG 140): this = BASE + (adj >> 1).
- * Further arguments of those calls are as Ghidra printed them. */
+ * Further arguments of those calls are as Ghidra printed them.
+ * The parser of regular expressions (the 3DS's list of bad words): one letter becomes one node. The function of a letter gets the
+ * place of the new node, too: EU 3D5C58 mov r1, sp ; 3D5C9C blx r2 (3D6348 ldr r2, [r1] reads it). The text passed only
+ * `this` (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_003D6330(int param_1,int *param_2);
@@ -77,7 +80,7 @@ LAB_003d5cd0:
           pcVar8 = *(code **)(*(int *)((int)param_1 + ((int)*(uint *)pcVar1 >> 1)) +
                              *(int *)(pcVar8 + -0x100));
         }
-        iVar5 = (*(int (*)(int *))pcVar8)(((int *)((int)(param_1) + ((int)*(uint *)pcVar1 >> 1))));   /* this restored (pmf_this_fix) */
+        iVar5 = (*(int (*)(int *,int **))pcVar8)(((int *)((int)(param_1) + ((int)*(uint *)pcVar1 >> 1))),&local_20);   /* this restored (pmf_this_fix) */
       }
       else {
         iVar5 = func_003D6330((int)param_1,(int *)&local_20);
@@ -121,4 +124,3 @@ LAB_003d5b44:
   }
   return 1;
 }
-

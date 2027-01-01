@@ -6,9 +6,14 @@
  * Fixed (BOOT_LOG 184): the ARM compares the float's bits (vmov rX, sY; cmp), which the converted text
  * wrote as a conversion of the value to an integer.
  * And the followed position for the camera rail (EU 003512F0 ldr r3, [r8, #4], through 00581DF8 and 005230BC to 0037DE88), which the
- * text had left out (BOOT_LOG 245). */
+ * text had left out (BOOT_LOG 245).
+ * And the roots are floats, as the game's (vsqrt.f32: EU 351280 and others); the text went on with doubles, and the last bits were
+ * others. The share that comes out is 1 when it is not a number (EU 350E38 vcmp s16, s16 ; 350E40 vmovne ; 350E44 bne): the text
+ * had a constant for that test (BOOT_LOG 250). */
 // MAPFIX-INTEGRATED v1
 #include "ghidra_types.h"
+#undef SQRT
+#define SQRT(x) __builtin_sqrtf(x)
 
 extern int func_00100174(int *param_1);
 extern ulonglong func_00110710(uint param_1,uint param_2);
@@ -1153,8 +1158,8 @@ LAB_00350dec:
   pfVar16 = (float *)(DAT_003514d8 + uVar11 * 0xc);
   fVar26 = ALBW_AS_F32(uVar28);
   uVar11 = uVar5 & 0xfffffff | 0x40000000;
-  bVar17 = SUB41(uVar11 >> 0x1e,0);
   fVar19 = (fVar26 - SQRT(fVar26 - *pfVar16)) * *(float *)(param_1 + 0x108);
+  bVar17 = fVar19 == fVar19;
   if (!bVar17) {
     fVar19 = fVar26;
   }
@@ -1287,7 +1292,7 @@ LAB_003512c4:
           fVar26 = (float)VectorSignedToFloat(uVar12,(byte)(uVar5 >> 0x15) & 3);
           fVar19 = (float)VectorUnsignedToFloat(-0x80000000 - uVar11,(byte)(uVar5 >> 0x15) & 3);
           fVar21 = (float)VectorUnsignedToFloat(-0x80000000 - uVar12,(byte)(uVar5 >> 0x15) & 3);
-          uVar11 = (uint)(fVar26 * (fVar19 / fVar21) * fVar20);
+          uVar11 = VectorFloatToSigned(fVar26 * (fVar19 / fVar21) * fVar20,3);
         }
         if (0 < (int)ALBW_AS_U32(fStack_148)) {
           uVar11 = -uVar11;
@@ -1424,4 +1429,3 @@ LAB_003514fc:
   }
   return func_00261564(param_1);
 }
-

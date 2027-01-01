@@ -1,7 +1,9 @@
 /* USA 00400748 (EU 00400728): converted Ghidra text (build/decomp, round-3 stage 2) with one fix.
  * 00568B68 nw::lyt::Pane::GetVtxPos returns a Vec2 in s0:s1; Ghidra kept s0 only and the pos.y next to local_30 (vstm {s0, s1}) was a stale local.
  * y now comes from albw_lyt_vtx_pos_y (native/game/func_00568B68.c). Boot stop 86 (CLASS: VFP
- * register-pair returns typed float). Confidence: high. */
+ * register-pair returns typed float). Confidence: high.
+ * The same y is also the fourth word of the shader constant with the pane's size and place (EU 400800 vstmia r3, {s0, s1}); there
+ * the text still stored a word of the pane's matrix (+0x60) in its place (BOOT_LOG 250). */
 float albw_lyt_vtx_pos_y(const unsigned char *pane);
 #include "ghidra_types.h"
 
@@ -102,7 +104,7 @@ uint * func_00400748(int param_1,uint *param_2,int param_3,int param_4)
     *(undefined4 *)(iVar4 + 0x1f8) = *(undefined4 *)(param_3 + 0x3c);
     *(undefined4 *)(iVar4 + 0x1fc) = uVar5;
     *(float *)(iVar4 + 0x200) = local_30;
-    *(undefined4 *)(iVar4 + 0x204) = uVar6;
+    *(undefined4 *)(iVar4 + 0x204) = uStack_2c;
     bVar3 = *(char *)(param_1 + 0x31) + 1;
     *(byte *)(param_1 + 0x31) = bVar3;
     iVar4 = param_1 + (uint)bVar3 * 0x10;
@@ -148,4 +150,3 @@ uint * func_00400748(int param_1,uint *param_2,int param_3,int param_4)
   }
   return puVar2;
 }
-

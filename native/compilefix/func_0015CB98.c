@@ -1,6 +1,10 @@
 /* compilefix: USA 0015CB98 (EU 0015CB9C), the converted stage-2 text.
  * Fixed (BOOT_LOG 184): the ARM copies this word between a float and an integer (no vcvt), which the
- * converted text wrote as a conversion of the value. */
+ * converted text wrote as a conversion of the value.
+ * An enemy with a stick (its twin 0015CBD8 is the same without the first lines). To know on which side of its way the player is,
+ * it builds a plane for 00550078: its place (EU 15CC80 stm sp), the next point of the way, and the direction across from
+ * 0032EF0C (15CC9C vstmia, three numbers), 15CCB4 the distance. The converted text had lost x and y of the place, y and z of
+ * the direction, and took the distance's z from nowhere (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_0015C534(undefined4 *param_1);
@@ -44,6 +48,7 @@ void func_0015CB98(undefined4 *param_1)
   undefined4 uVar12;
   undefined4 uVar13;
   float in_s2;
+  float *albw_s012_get(void);   /* s0..s2 of a returned vector (native/runtime/vec3ret.c) */
   #define fStack_50 (*(float *)(albw_frame + 0x10))
   #define fStack_4c (*(float *)(albw_frame + 0x14))
   #define iStack_48 (*(int *)(albw_frame + 0x18))
@@ -59,11 +64,16 @@ void func_0015CB98(undefined4 *param_1)
     pfVar10 = (float *)(param_1 + 0x26d);
     pfVar5 = (float *)func_00520FC0();
     fVar8 = ALBW_AS_F32(param_1[0xf4]);
+    stack0xffffffa8 = param_1[0xf4];
+    *(undefined4 *)(albw_frame + 0xc) = param_1[0xf5];
     fStack_50 = ALBW_AS_F32(param_1[0xf6]);
     fStack_4c = *pfVar10;
     iStack_48 = param_1[0x26e];
     uStack_44 = param_1[0x26f];
     afStack_40[0] = func_0032EF0C((float *)(param_1 + 0xf4),pfVar10);
+    afStack_40[1] = albw_s012_get()[1];
+    afStack_40[2] = albw_s012_get()[2];
+    in_s2 = afStack_40[2];
     fStack_34 = -(afStack_40[0] * fVar8) + -(in_s2 * fStack_50);
     bVar1 = func_00550078((float *)&stack0xffffffa8,pfVar5);
     uVar6 = func_0054FBC4((int)pfVar10,(float *)(param_1 + 0xf4),(float *)0x0);
@@ -135,4 +145,3 @@ LAB_0015cd6c:
   param_1[0x24e] = 0;
   return;
 }
-

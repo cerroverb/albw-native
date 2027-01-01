@@ -154,7 +154,7 @@ void func_0067D700(float *param_1,float *param_2,float fparam_0)
       fVar16 = (param_1[1] - *param_1) * fVar16;
       fparam_0 = fparam_0 - fVar16;
     }
-    uVar19 = (uint)((fparam_0 / param_1[6]) * fVar22);
+    uVar19 = VectorFloatToSigned((fparam_0 / param_1[6]) * fVar22,3);
   }
   fVar9 = DAT_0067da5c;
   fVar25 = DAT_0067da58;

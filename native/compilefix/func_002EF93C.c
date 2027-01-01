@@ -5,7 +5,10 @@
  *  - explicit (T)(uintptr_t) casts at int<->pointer mismatches (identity on the 32-bit ARM) [2]
  * Confidence: high for the fixes (each class checked against the EU disassembly on sample sites);
  * the function body otherwise has the fidelity of the Ghidra output (bare `return;` exits of
- * functions retyped non-void return 0, as the converter does). */
+ * functions retyped non-void return 0, as the converter does).
+ * EU 002EFA54..002EFA84: has animation 6 come to its end? With a speed (+0x10) below 0 that is the time (+8) 0 or less, else
+ * the time (+8) equal to the length (+0x14): vcmpe speed, 0 ; blt. The text took the first way only for a not-a-number, so
+ * the animation played backwards had no end (BOOT_LOG 250; the second place, EU 002EFCA0.., was right). */
 #include "ghidra_types.h"
 extern char s_cf_002efd23[];
 extern char s_cf_002efd24[];
@@ -159,7 +162,7 @@ int * func_002EF93C(int *param_1)
     fVar16 = DAT_002efcfc;
     if (*(char *)(iVar11 + 0x1c) == '\0') {
       in_s0 = *(float *)(iVar11 + 8);
-      if (NAN(*(float *)(iVar11 + 0x10)) || NAN(DAT_002efcfc)) {
+      if (!(DAT_002efcfc <= *(float *)(iVar11 + 0x10))) {
         in_fpscr = in_fpscr & 0xfffffff | (uint)(in_s0 == DAT_002efcfc) << 0x1e |
                    (uint)(DAT_002efcfc <= in_s0) << 0x1d;
         bVar1 = (byte)(in_fpscr >> 0x18);
@@ -299,4 +302,3 @@ LAB_002efd84:
   param_1[0xf8] = (int)ALBW_AS_U32(fVar17);
   return piVar10;
 }
-

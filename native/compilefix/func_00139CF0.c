@@ -4,6 +4,9 @@
  *  - Ghidra string label with punctuation (s_T<SE_..._ADDR + n) -> s_cf_<ADDR+n>, the same code-section address (checked: add rX,pc,#imm in the ARM) [3]
  *  - implicit float<->int conversions (Ghidra COPY between a float and an int-typed variable or
  *    pool word, e.g. `fVar = _DAT_xxx;`, `puVar[3] = fVar;`) made bit copies [2]
+ *  - LiftIce, one step: the call of its state's function through a pointer to a member had no object (EU 139D28 add r0, r2, r0,
+ *    asr #1 ; 139D3C blx r1: the object at +0x424 plus half of the second word). Its only state, "Wait", has a function that
+ *    does nothing (EU 13A33C bx lr), so nothing went wrong yet (BOOT_LOG 250).
  * Confidence: high for the fixes (each class checked against the EU disassembly on sample sites);
  * the function body otherwise has the fidelity of the Ghidra output (bare `return;` exits of
  * functions retyped non-void return 0, as the converter does). */
@@ -119,7 +122,7 @@ void func_00139CF0(int *param_1)
   if ((uVar1 & 1) != 0) {
     pcVar6 = *(code **)(pcVar6 + *(int *)(param_1[0x109] + ((int)uVar1 >> 1)));
   }
-  (*pcVar6)();
+  (*pcVar6)((int *)(param_1[0x109] + ((int)uVar1 >> 1)));
   iVar2 = param_1[0x104] + 1;
   param_1[0x104] = iVar2;
   if (param_1[0x108] != 0) {
@@ -306,4 +309,3 @@ void func_00139CF0(int *param_1)
   }
   return;
 }
-

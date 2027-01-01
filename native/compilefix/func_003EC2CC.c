@@ -87,7 +87,7 @@ undefined4 * func_003EC2CC(int *param_1)
       param_1[0x8b] = (int)ALBW_AS_U32(fVar25);
     }
   }
-  uVar14 = (uint)ALBW_AS_F32(param_1[0x8b]);
+  uVar14 = VectorFloatToSigned(ALBW_AS_F32(param_1[0x8b]),3);
   if (*(char *)(iVar9 + 0x181) != '\0') {
     uVar14 = 1;
   }

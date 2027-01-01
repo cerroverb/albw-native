@@ -4,7 +4,11 @@
  *  - Ghidra string label with punctuation (s_T<SE_..._ADDR + n) -> s_cf_<ADDR+n>, the same code-section address (checked: add rX,pc,#imm in the ARM) [3]
  * Confidence: high for the fixes (each class checked against the EU disassembly on sample sites);
  * the function body otherwise has the fidelity of the Ghidra output (bare `return;` exits of
- * functions retyped non-void return 0, as the converter does). */
+ * functions retyped non-void return 0, as the converter does).
+ * A rolling rock (SE_GoroIwa_...) touches something: the sounds for landing and for hitting a wall. Both need a depth of the
+ * contact (+0x1C) above a limit, 0.19 and 0.06, which the game compares with a sign (EU 33EF58 cmp r0, r1 ; ble and EU 33F014
+ * cmp r1, r0 ; bge). The limits are `undefined4` here, so the compiler compared without one and a depth below 0 counted as
+ * a deep one (BOOT_LOG 250). */
 #include "ghidra_types.h"
 extern char s_cf_0033f0be[];
 extern char s_cf_0033f0c0[];
@@ -98,7 +102,7 @@ int func_0033EE60(int *param_1,int param_2)
     param_1[0x123] = *(int *)(param_2 + 4);
     param_1[0x124] = *(int *)(param_2 + 8);
     param_1[0x125] = *(int *)(param_2 + 0xc);
-    if (_DAT_0033f0bc < *(int *)(param_2 + 0x1c)) {
+    if ((int)_DAT_0033f0bc < *(int *)(param_2 + 0x1c)) {
       func_0010A464(auStack_88);
       local_24 = s_cf_0033f0c0;
       local_28 = iVar4;
@@ -122,7 +126,7 @@ int func_0033EE60(int *param_1,int param_2)
     param_1[0x126] = *(int *)(param_2 + 4);
     param_1[0x127] = *(int *)(param_2 + 8);
     param_1[0x128] = *(int *)(param_2 + 0xc);
-    if (_DAT_0033f0d8 < *(int *)(param_2 + 0x1c)) {
+    if ((int)_DAT_0033f0d8 < *(int *)(param_2 + 0x1c)) {
       func_0010A464(auStack_88);
       local_24 = s_u_SE_GoroIwa_HIT_WALL_0033f0da + 2;
       local_28 = iVar4;
@@ -140,4 +144,3 @@ int func_0033EE60(int *param_1,int param_2)
   }
   return bVar1;
 }
-

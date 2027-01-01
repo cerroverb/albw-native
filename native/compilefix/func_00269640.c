@@ -1,7 +1,9 @@
 /* compilefix: USA 00269640 (EU 00269668), the converted stage-2 text: how EnemyJewelRock reacts to a hit.
  * An integer that Ghidra took for a float was compared with a decimal: 1.12104e-44, 1.96182e-44, 4.2039e-44 and 4.2039e-45 are
  * the 8 and 14 of EU 0026980C, the 30 of 002698F4 and the 3 of 002698FC. No float equals the double literal, so the test always
- * failed. It compares the integer now. (BOOT_LOG 246) */
+ * failed. It compares the integer now. (BOOT_LOG 246)
+ * The direction to the player is copied before 0068C690 makes an angle of it: EU 269848 ldm r3, {r0, r1, r2} ; 26984C stm sp.
+ * The text had lost the second and third word, so the angle was always that of a player due east or west (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_00115C70(float *param_1,float *param_2,float *param_3);
@@ -84,10 +86,12 @@ uint func_00269640(int *param_1,uint param_2,int param_3)
       pfVar3 = (float *)func_00520FC0();
       fVar2 = ALBW_AS_F32((int)*(char *)(DAT_00269950 + (int)param_1));
       if (((int)ALBW_AS_U32(fVar2) != 8 && (int)ALBW_AS_U32(fVar2) != 14) &&
-         (fVar2 = *(float *)(*DAT_00269954 + 0x44), fVar2 == 0.0)) {
+         (fVar2 = *(float *)(*DAT_00269954 + 0x44), (int)ALBW_AS_U32(fVar2) == 0)) {   /* EU 269824 cmp r0, #0 */
         fVar4 = *(float *)(DAT_00269958 + 100);
         func_00115C70(local_34,pfVar3,(float *)(param_1 + 0xf4));
         objStack_40[0] = (uint)ALBW_AS_U32(local_34[0]);
+        objStack_40[1] = (uint)ALBW_AS_U32(local_34[1]);
+        objStack_40[2] = (uint)ALBW_AS_U32(local_34[2]);
         local_28 = func_0068C690((float *)objStack_40);
         local_28 = param_1[0xfa] - local_28;
         fVar2 = ALBW_AS_F32(func_0058E2B8(&local_28));

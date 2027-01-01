@@ -6,6 +6,9 @@
  *  - explicit (T)(uintptr_t) casts at int<->pointer mismatches (identity on the 32-bit ARM) [6]
  *  - implicit float<->int conversions (Ghidra COPY between a float and an int-typed variable or
  *    pool word, e.g. `fVar = _DAT_xxx;`, `puVar[3] = fVar;`) made bit copies [67]
+ *  - 001104E4 gives back the quotient in r0 and the remainder in r1; declared as int, the remainder was 0. EU 3E8180..3E81A8
+ *    and 3E81F0..3E8218: a particle with several pictures in one texture takes picture n: row n / columns, column n % columns.
+ *    The text took column 0 every time (BOOT_LOG 250).
  * Confidence: high for the fixes (each class checked against the EU disassembly on sample sites, this function's sites checked);
  * the function body otherwise has the fidelity of the Ghidra output (bare `return;` exits of
  * functions retyped non-void return 0, as the converter does). */
@@ -15,7 +18,7 @@
 #include "compilefix.h"
 
 extern int func_00100174(int *param_1);
-extern int func_001104E4(uint param_1,uint param_2);
+extern longlong func_001104E4(uint param_1,uint param_2);
 extern int func_001119F4(undefined4 *param_1,undefined4 *param_2);
 extern int func_00114608(uint param_1,uint param_2);
 extern int func_00114F58(float *param_1,float *param_2);
@@ -702,4 +705,3 @@ LAB_003e7d10:
   *(int *)(param_1 + 0xc) = *(int *)(param_1 + 0xc) + 1;
   return;
 }
-

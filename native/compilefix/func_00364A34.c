@@ -9,7 +9,9 @@
  *    pool word, e.g. `fVar = _DAT_xxx;`, `puVar[3] = fVar;`) made bit copies [2]
  * Confidence: high for the fixes (each class checked against the EU disassembly on sample sites, this function's sites checked);
  * the function body otherwise has the fidelity of the Ghidra output (bare `return;` exits of
- * functions retyped non-void return 0, as the converter does). */
+ * functions retyped non-void return 0, as the converter does).
+ * State 0x21, Link frozen: the two colours put into the model are FF804080 (EU 365768..365780) and FFFFCC93 (EU 365798..3657AC). Ghidra
+ * took both words for floats, -NAN, and the text had made them FFFFFFFF, white (BOOT_LOG 250). */
 #include "ghidra_types.h"
 #define CF_MATHCONST
 extern char s_cf_0036587f[];
@@ -542,10 +544,10 @@ LAB_00364b44:
     iVar10 = func_002D55E8(param_1);
     if (iVar10 != 0) break;
     func_001DE2B0(*(int *)(param_1 + 0x28),1);
-    local_30 = CF_NAN_NEG;
+    *(undefined4 *)&local_30 = 0xff804080;
     fVar14 = DAT_003654f4;
     func_001DE2E8(*(int *)(param_1 + 0x28),0,(undefined4 *)(&local_30));
-    local_30 = CF_NAN_NEG;
+    *(undefined4 *)&local_30 = 0xffffcc93;
     func_001DE2E8(*(int *)(param_1 + 0x28),1,(undefined4 *)(&local_30));
     func_001DCF28(*(int *)(param_1 + 0x28),1);
     if (*(uint *)(*(int *)(param_1 + 0x2c) + 0x44) < 0x3c) break;

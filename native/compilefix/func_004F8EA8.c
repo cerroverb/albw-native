@@ -3,7 +3,9 @@
  * (EU 0058A7C0: the hit record's direction) return a Vec3 in s0..s2 (ARM hard-float HFA); Ghidra
  * kept s0 only and filled y / z with stale register stand-ins. The direction came out as
  * (x, z-ish, garbage): flying enemies (Poes, type 1) were knocked back UPWARD and stayed out of
- * reach. The values come through albw_s012 (native/runtime/vec3ret.c). Confidence: high. */
+ * reach. The values come through albw_s012 (native/runtime/vec3ret.c). Confidence: high.
+ * Reaction 3 to a hit of kind 0 copies all three words of the direction into the record (EU 4F9124..4F9138: sp+0xC..0x14 to
+ * sp+0x24..0x2C); the text had the x only (BOOT_LOG 250). */
 #include "ghidra_types.h"
 float *albw_s012_get(void);   /* s0..s2 of a Vec3 return, per thread (native/runtime/vec3ret.c) */
 #define albw_s012 (albw_s012_get())
@@ -138,6 +140,8 @@ LAB_004f9180:
       iVar8 = param_1[0xfa];
       func_004F5494(&local_70);
       local_64 = local_7c;
+      local_60 = local_78;
+      local_5c = local_74;
       local_44 = in_s2;
       local_3c = iVar8;
     }

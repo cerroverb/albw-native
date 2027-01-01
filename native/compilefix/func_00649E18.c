@@ -12,7 +12,10 @@
  * became garbage - a crash at address 0x3564 when merged Link went past a corner (user, slots 1 / 2).
  * Now bit copies (ALBW_AS_U32), as the ARM's plain ldr.
  * Two decimals that no float equals (doubles in C; BOOT_LOG 246): 1.4013e-45 is the 1 of EU 0064A43C cmp r0, #1, an integer that Ghidra
- * took for a float; -3.4028235e+38 stands for the bits 0xFF7FFFFF, "none" (EU 0064AA44 add r0, r1, #0x800000 ; adds r0, r0, #1). */
+ * took for a float; -3.4028235e+38 stands for the bits 0xFF7FFFFF, "none" (EU 0064AA44 add r0, r1, #0x800000 ; adds r0, r0, #1).
+ * A way along the face (within 0.01 of its plane) counts only when the start is within 0.01 of the plane, on both sides: EU 64A058
+ * vcmpe s0, -0.01 ; blt 64A1DC ; 64A068 vcmpe s0, 0.01 ; bhi 64A1DC. The text had lost the first half, so a start any distance behind the
+ * face was taken to be on it (BOOT_LOG 250, as in 00650A24). */
 #include "ghidra_types.h"
 #include "../include/ghidra_concat44.h"
 #include "compilefix.h"
@@ -297,7 +300,7 @@ LAB_0064a390:
     pfVar19 = (float *)CF_FBITS((ALBW_AS_F32(local_d4) * *(float *)((int)ALBW_AS_U32(fVar9) + 0x30) +
                         ALBW_AS_F32(local_d0) * *(float *)((int)ALBW_AS_U32(fVar9) + 0x34) +
                        ALBW_AS_F32(local_cc[0]) * *(float *)((int)ALBW_AS_U32(fVar9) + 0x38)));
-    if (fVar18 < ALBW_AS_F32(pfVar19)) {
+    if (!(fVar5 <= ALBW_AS_F32(pfVar19)) || fVar18 < ALBW_AS_F32(pfVar19)) {
       pfVar28 = (float *)uVar32;
     }
     else {

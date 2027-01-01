@@ -42,7 +42,13 @@
  * BOOT_LOG 127). Confidence: high (instruction-level).
  * Second fix (BOOT_LOG 135): the ledge / step-down candidate (EU 1EC818..1EC844) read the x / y words
  * of sp+0 after 00115D70 / 00115C54 from stale registers: Link's position became (2e15, 13551, z)
- * at the yard's south ledge and he never dropped down. */
+ * at the yard's south ledge and he never dropped down.
+ * Found by running it beside the game's code on the memory of the running game (BOOT_LOG 250):
+ *  - +0x78, how far the walker went, took the address of a local for what is left of the step (EU 1ED48C, 1ED644: [sp]);
+ *  - the x of the point that is held against the faces across from the wall was a pointer (EU 1FC934..1FC94C), so none of them was ever
+ *    near: there was always room in front of the wall, also with a statue there, and Link could go in and come out. Without room the
+ *    kind of the place (+0x3BAC) is 0x1E0, and the owner does not let him;
+ *  - 1 for 0 in +0x3DC0 (160aw); the result of 0064268C, how much of the painting does not fit, was not used (EU 1F6200): GitHub #223. */
 // MAPFIX-INTEGRATED v1
 #include "ghidra_types.h"
 extern void *stderr;
@@ -80,7 +86,7 @@ extern int func_004AAD4C(int param_1,float *param_2,undefined4 *param_3,undefine
 extern int func_004AAF44(int param_1,float *param_2,undefined4 *param_3,uint param_4,uint param_5, float fparam_0);
 extern int func_00570D00(int param_1,int *param_2,int param_3,int param_4,int param_5,float fparam_0);
 extern float func_0063AEA8(float ***********arg_r0,int arg_r1,int arg_r2,float fparam_0,float fparam_1);
-extern int func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fparam_0,float fparam_1);
+extern float func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fparam_0,float fparam_1);
 extern int func_00649E18(int param_1,float *param_2,float *param_3);
 extern int func_0064B4A0(int param_1,float *param_2,float *param_3);
 extern int func_0064CB28(int *param_1,int *param_2,int *param_3);
@@ -2094,7 +2100,7 @@ LAB_001ebd94:
       }
       func_0064E9F4((int *)pppppppppppfVar49,(undefined4 *)&stack0xffffe0d0,(int *)&local_1ed0);
       ppppppppppfVar22 =
-           (float **********)ALBW_PTR_BITS((ALBW_AS_F32(pppppppppppfVar49[0x1e]) - (fVar58 - ALBW_AS_F32(ppppppppppppfVar85))))
+           (float **********)ALBW_PTR_BITS((ALBW_AS_F32(pppppppppppfVar49[0x1e]) - (fVar58 - ALBW_AS_F32(stack0xffffe0d0))))
       ;
     }
     else {
@@ -2153,7 +2159,7 @@ LAB_001ebd94:
       }
       func_0064CB28((int *)pppppppppppfVar49,(int *)&stack0xffffe0d0,(int *)&local_1ee8);
       ppppppppppfVar22 =
-           (float **********)ALBW_PTR_BITS((ALBW_AS_F32(pppppppppppfVar49[0x1e]) + (fVar58 - ALBW_AS_F32(ppppppppppppfVar85))))
+           (float **********)ALBW_PTR_BITS((ALBW_AS_F32(pppppppppppfVar49[0x1e]) + (fVar58 - ALBW_AS_F32(stack0xffffe0d0))))
       ;
     }
     pppppppppppfVar49[0x1e] = ppppppppppfVar22;
@@ -3362,10 +3368,10 @@ LAB_001f5a48:
                (float *********)ALBW_PTR_BITS((ALBW_AS_F32(uVar72) + ALBW_AS_F32(((ulonglong)uVar72 >> 0x20))));
           pppppppppppfVar34 = local_1ec8;
           if ((int)local_1ec8 <= (int)ALBW_AS_U32(fVar5)) {
-            /* WALKER: reset the painting strip: clear the "skip segment rebuild" flag (+0x3DC0) and the
-             * segment count. The ARM (EU 1EEA3C) stores the same zero register to both; the converted
-             * text stored 1 here, so the strip was never rebuilt and Link's wall painting stayed empty. */
-            *(char *)(pppppppppppfVar17 + 0xf70) = '\0';
+            /* WALKER: the painting did not fit to the right and was pushed to the left: 0063AEA8 makes the strip anew. +0x3DC0 says to which
+             * side the next frame looks first: 1, the right (EU 1F61D0 mov r1, #1 ; 1F61D8 strb r1, [r2, r0]); after a push to the right
+             * it is 0 (EU 1EEA44), with a step it is step > 0 (EU 1ED71C). 160aw had put a 0 here, too (BOOT_LOG 250). */
+            *(char *)(pppppppppppfVar17 + 0xf70) = '\x01';
             pppppppppppfVar17[0x29] = (float **********)0x0;
             pppppppppppfVar17[0x77c] = (float **********)0x0;
             pppppppppppfVar34 =
@@ -4100,10 +4106,10 @@ LAB_001ee2c4:
         *(char *)(pppppppppppfVar9 + 0xf70) = '\0';
         pppppppppppfVar9[0x29] = (float **********)0x0;
         pppppppppppfVar9[0x77c] = (float **********)0x0;
-        pppppppppppfVar34 = pppppppppppfVar15;
         /* EU 001EEA30..001EEA64: r0 = param_1, r1 = 1, r2 = this branch's flag (param_2[0x1a] != 0, [sp,#0xe8]),
          * s0 / s1 = param_2[0x14] / [0x15] (BOOT_LOG 166) */
-        func_0064268C((float ***********)param_1,1,(int)(uintptr_t)local_1e48,param_2[0x14],param_2[0x15]);
+        pppppppppppfVar34 = (float ***********)ALBW_PTR_BITS(func_0064268C((float ***********)param_1,1,(int)(uintptr_t)local_1e48,
+                                                                            param_2[0x14],param_2[0x15]));   /* EU 1F6200 vmov r0, s0 (BOOT_LOG 250) */
         pppppppppppfVar50 = pppppppppppfVar78;
         pppppppppppfVar17 = pppppppppppfVar9;
       }
@@ -10966,7 +10972,7 @@ LAB_001fc7a8:
     local_1ec4 = (float ************)pppppppppppfVar50;
     local_1ec0 = (float ************)pppppppppppfVar50;
     local_1ebc = pppppppppppfVar50;
-    local_1e24 = pppppppppppfVar17;
+    local_1e24 = sp_x;   /* EU 1FC92C..1FC94C: ldm sp, {r0, r2, r3}; stm sp+0x10c (the text had a stale variable for the x) */
     local_1e20 = in_stack_ffffe0d4;
     while( true ) {
       ppppppppppfVar22 = *pppppppppppfVar15;

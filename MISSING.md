@@ -30,7 +30,7 @@ how, and the BOOT_LOG / PR / issue ref). Current release & issue summary:
 - [x] Dungeon map floor selector labels (`5F`, `4F`, `3F`, …) drawn (issue #75, BOOT_LOG 243)
 - [ ] Fairy revive / death blackout circle closes too far and blanks out the whole screen (issue #68)
 - [ ] Misc graphical bugs: underground Buzz Blobs, cut signs/scarecrow vanishing, intermittent Item/Gear rupee-digit glitch, corner merge split, Lorule fissure invert effect (issue #70)
-- [ ] Fire Rod ball colour (still dark olive instead of orange; needs a Fire Rod save state)
+- [x] Fire Rod ball colour: orange in v0.8.1 (looked at with a save that has the rod, BOOT_LOG 250)
 - [ ] Particles: stripe / trail programs (PTCL programs 14, 17, 19: entry `0x79`) – GLSL to write (`native/render/effects.c`)
 - [ ] Particles: dream – smoke colour at frame ~3300 (purple vs Azahar red) and missing red nebula behind Link / Triforce (frames ~3600–4300)
 - [ ] Older visual polish items: shadow-marking draws on title flyover, fence flicker on title flyover, "SoliderPaint" colour variant, grass ~1–2 % darker than Azahar, water look, weather vane bird body grain, house candle flame, blurred top background when menu open (BOOT_LOG 138)

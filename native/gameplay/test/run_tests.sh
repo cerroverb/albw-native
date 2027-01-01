@@ -108,6 +108,48 @@ P32=1 run camera_focus "${TEXT[@]}" $G/test/camera_focus_test.c \
 P32=1 run results "${TEXT[@]}" $G/test/results_test.c \
     native/compilefix/func_0024E128.c native/compilefix/func_001E78AC.c native/compilefix/func_002B3834.c \
     native/compilefix/func_00311C94.c $G/func_00115C54.c $G/func_00115C70.c $G/func_00115DC8.c
+# found by a full pass of tools/side_by_side.py (BOOT_LOG 250), with the flags tools/link.sh gives decompiled code
+found() {   # name of the test, addresses of the functions it runs (corrected texts, native ones)
+    local name=$1 a d s=(); shift
+    for a in "$@"; do
+        for d in compilefix game gameplay; do [ -f native/$d/func_$a.c ] && { s+=("native/$d/func_$a.c"); break; }; done
+    done
+    # (a float beyond the numbers that it is cast to stops the program: ARM gives another one than the PC)
+    P32=1 run "$name" -DALBW_V4 -include native/albw_native.h -fno-strict-aliasing -fstack-protector-strong -fsanitize=float-cast-overflow \
+        -fsanitize-trap=float-cast-overflow "${TEXT[@]}" "$G/test/${name}_test.c" "${s[@]}"
+}
+MATH="00115C54 00115C70 00115D70"
+found found_1 002048A0 0011F468 00113F2C 00135A6C 001D2078 0020045C 00202014 0020CC0C 00215694 00227894 $MATH
+found found_2 002ACD14 002AC514 002AFEF0 00280BB8 0022C178 002AD0E4 00115C54 00115D70 00115DC8
+found found_3 00393644 00393648 002EF93C 003B7DF4 0038C3F8 00322944 002C3304 $MATH
+found found_4 003E728C 003F77B4 00423520 0040F54C 0056BBE4 003D6E80 003D7634 003D64D0 003DAB28 00416F08 006769A8
+found found_5 004BB144 004EA868 0049BD40 0048A828 00494850 00115C70 00115DC8
+found found_6 0050E2EC 0066FA50 0068010C 0056F588 0052138C 004FAF00 006920B0 $MATH
+found found_7 0014B00C 00518B3C 0049F8F0 002903E0 00291948 00291C28 001A4354
+found found_8 0034E4B0 00188824 00495CF4 $MATH 00115CA8 00115DC8 00115E10
+found found_9 00139CF0 0067F858
+found found_10 00525BE0 004FC244 00269640 002D7168 0028DD64 003D5AD0 002D3CD4
+found found_11 004E19C8 0033EE60 0045B450
+found found_12 00346E10 0013FE38 0014D8A4 002E3DF4 $MATH
+found found_13 00400748 00650A24 00670D14 $MATH
+found found_14 0032465C 004C5F84
+found found_15 0018E6CC 002B6FCC 0028D820 00115C54 00115C70 00115D88
+found found_16 003778BC 00115C14
+found found_17 00649E18 0064B4A0 0064CB28 0064E9F4 $MATH
+found found_18 00241554 002CA184 004F3DBC 004D7538 00364A34 002E11AC 0012615C
+found found_19 004FA174 004F8EA8 003CFBC0 00115C70 00115DC8
+found found_20 0026D488 002F5304
+found found_21 001EA96C 00115C54 00115D70 00115D88 00115DAC 00115DC8 00115E10
+found found_22 0064268C $MATH 00115D88
+# (all type checks that tools/void_typecheck_fix.py wrote)
+found found_23 00298DA0 004EDD4C 004BA6BC $(sed -n 's/^    X(\([0-9A-F]\{8\}\), .*/\1/p' $G/test/found_23_test.c)
+found found_24 00359794 003A42E8
+found found_25 00558370 002E12C0
+found found_26 0023A9A8
+found found_27 00394E74
+found text_width 00583678
+P32=1 run matched_sources -Idecomp/include $G/test/matched_sources_test.c native/compilefix/item_button_released.c \
+    native/compilefix/func_00459ECC.c native/compilefix/func_0045A89C.c native/compilefix/func_0058D794.c native/compilefix/func_0041C888.c
 # #175 / BOOT_LOG 236: a decomp object exporting a thunk as a weak alias of a stale local copy of its target
 # (tools/build_decomp.py's flags and objcopy steps for that job), linked with the native/compilefix files of
 # both addresses that exist.   thunk_alias NAME SNAPSHOT_SOURCE TARGET THUNK TEST
@@ -141,4 +183,6 @@ thunk_alias() {
 }
 thunk_alias thunk_alias 004/func_004CE004.c func_004CD4D4 func_004CE004 thunk_alias_test.c
 thunk_alias thunk_alias_004F68AC 002/func_00217C80.c func_004F68AC func_00217C80 thunk_alias_004F68AC_test.c
+# a float below 0 cast to a number without a sign: 0 on ARM (all texts of native/compilefix)
+python3 tools/tests/signed_cast_test.py || { echo "TEST FAILED: signed_cast_test"; fail=1; }
 exit $fail

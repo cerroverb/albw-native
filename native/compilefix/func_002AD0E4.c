@@ -1,6 +1,11 @@
 /* compilefix: USA 002AD0E4 (EU 002AD0C0), the converted stage-2 text.
  * Fixed (BOOT_LOG 184): the ARM copies this word between a float and an integer (no vcvt), which the
- * converted text wrote as a conversion of the value. */
+ * converted text wrote as a conversion of the value.
+ * The enemies' reactions: does the enemy fall, here, into a hole, water, lava or quicksand? 1: it goes to another state,
+ * a fall's (0x15..0x1C) or, without hearts, 0 (EU 2AD280..2AD2A8).
+ * An enemy that is falling already (state at +4) is left out: byte - 0x15 <= 7 without a sign (EU 2AD0E0 sub; 2AD0E4 cmp;
+ * 2AD0E8 bls), and so is the state that the enemy's own function answers (2AD4F0..2AD4FC bhi). In C the difference is an int,
+ * so every state below 0x15 was left out, too: from an ordinary state no fall ever began here (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_00100174(int *param_1);
@@ -88,7 +93,7 @@ func_002AD0E4(undefined4 *param_1,int param_2,float *param_3,undefined1 param_4,
   #define uStack_48 (*(undefined4 *)(albw_frame + 0x68))
   #define local_44 (*(int *)(albw_frame + 0x6c))
   #define local_3c ((float *)(albw_frame + 0x74))
-  if (*(byte *)(param_1 + 1) - 0x15 < 8) {
+  if ((uint)*(byte *)(param_1 + 1) - 0x15 < 8) {
     return 0;
   }
   if (*(char *)(param_1[0xd] + 0x7fc) != '\0' && *(char *)(param_1[0xd] + 0x7fc) != '\x05') {
@@ -264,7 +269,7 @@ LAB_002ad25c:
     if (bVar13 && cVar1 == '\0') {
       func_004F5520(&local_80);
       bVar4 = (**(code **)(*(int *)param_1[0xd] + 0x5c))((int *)param_1[0xd],uVar9,&local_80);
-      if (7 < bVar4 - 0x15) {
+      if (7 < (uint)bVar4 - 0x15) {
         return 0;
       }
       func_006624F4(param_1,bVar4);
@@ -274,4 +279,3 @@ LAB_002ad25c:
   }
   return 1;
 }
-

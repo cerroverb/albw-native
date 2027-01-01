@@ -114,7 +114,7 @@ void func_0016CF38(int *param_1,int *param_2,int *param_3)
   /* EU 0016D064..0016D0BC: the model create request at sp */
   {
     undefined4 first = 0;
-    if (*(int *)((char *)puVar3 + 0xc8) > 0)
+    if (*(uint *)((char *)puVar3 + 0xc8) != 0)                            /* EU 0016D068 cmp r1, #0 ; 16D06C ldrhi: without a sign */
       first = **(undefined4 **)((char *)puVar3 + 0xd0);
     *(undefined4 *)(req + 0x00) = (undefined4)(uintptr_t)data_006F5988;
     *(undefined4 *)(req + 0x04) = (undefined4)(uintptr_t)data_006C57E0;

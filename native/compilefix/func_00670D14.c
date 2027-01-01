@@ -1,6 +1,15 @@
 /* compilefix: USA 00670D14 (EU 00670CEC), the converted stage-2 text.
  * Fixed (BOOT_LOG 184): the ARM copies this word between a float and an integer (no vcvt), which the
- * converted text wrote as a conversion of the value. */
+ * converted text wrote as a conversion of the value.
+ * This is the camera of 0066FA50 for a second kind of view: it looks for a distance and a tilt (+8) from where nothing hides
+ * Link.
+ * The tilt is an integer (32768 to half a turn, times 65536). Whether it is the one wanted is a test of two integers in the game
+ * (EU 6716FC cmp r0, r1 ; 67181C cmp r2, r1 ; 67187C cmp r0, r1); the text compared the words as floats. A tilt just below 0
+ * (FF800001..FFFFFFFF, up to 0.7 degrees) is `not a number` and never equal: the search went on after it had found its place, and
+ * a blocked try did not end where it began. The heading of 00554804 is a signed number (EU 67117C vcvt.s32.f32), the text made
+ * it an unsigned one, which C leaves undefined for a negative heading (0 on ARM64). The mark `direction not made yet` is the
+ * integer 1 (EU 671180 ldr r0 ; 671184 cmp r0, #0); as a float it is a denormal, which a processor that takes those for 0 does
+ * not see. The port's does (sdk/os.c, BOOT_LOG 149), the test of the integer does not depend on it (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern undefined8 func_00110D44(undefined4 *param_1,byte *param_2,uint param_3);
@@ -312,7 +321,7 @@ uint func_00670D14(int param_1,float *param_2,int param_3,uint param_4,float fpa
   local_20c = DAT_006710d8[1];
   local_208 = DAT_006710d8[2];
   local_134 = 0;
-  local_254 = 1.4013e-45;
+  local_254 = ALBW_AS_F32(1);
   uVar22 = CONCAT44(DAT_006710e4,fVar13);
   bVar3 = false;
   *(undefined1 *)(param_1 + 0x220) = 0;
@@ -390,9 +399,9 @@ LAB_0067114c:
       iVar4 = local_d4;
     }
     fVar10 = func_00554804(param_1,(uint)(bVar11 && iVar4 != 0),param_3,fVar13);
-    uVar5 = (uint)fVar10;
+    uVar5 = VectorFloatToSigned(fVar10,3);
     *(uint *)(param_1 + 0xc) = uVar5;
-    if (local_254 == 0.0) {
+    if (ALBW_AS_U32(local_254) == 0) {
       bVar11 = local_a4 == *(uint *)(param_1 + 8);
       uVar6 = local_a4;
       if (bVar11) {
@@ -481,9 +490,9 @@ LAB_006713cc:
           *ppfVar9 = (float *)ALBW_PTR_BITS((ALBW_AS_F32(*ppfVar9) + local_220 * fVar12));
           afStack_1c0[iVar4 * 3] = afStack_1c0[iVar4 * 3] + local_1e4 * fVar12;
           fVar12 = func_00554804(param_1,1,param_3,fVar12);
-          func_004D7FBC(local_170 + iVar4 * 3,(float *)ppfVar9,*(uint *)(param_1 + 8),(int)fVar12,
+          func_004D7FBC(local_170 + iVar4 * 3,(float *)ppfVar9,*(uint *)(param_1 + 8),VectorFloatToSigned(fVar12,3),
                         local_250);
-          func_004D7FBC(local_1e0 + iVar4 * 3,(float *)ppfVar9,(uint)ALBW_AS_U32(local_234),(int)fVar12,local_250
+          func_004D7FBC(local_1e0 + iVar4 * 3,(float *)ppfVar9,(uint)ALBW_AS_U32(local_234),VectorFloatToSigned(fVar12,3),local_250
                        );
         }
         iVar4 = iVar4 + 1;
@@ -586,7 +595,7 @@ LAB_00671670:
       else {
         local_178 = 1;
       }
-      *(bool *)(param_1 + 0x130) = *(float *)(param_1 + 8) != local_234;
+      *(bool *)(param_1 + 0x130) = *(uint *)(param_1 + 8) != ALBW_AS_U32(local_234);
       uVar6 = func_004A8030(*piVar2,(int *)&local_1a0,3);
       bVar11 = *(char *)(param_1 + 0x139) != '\0';
       uVar5 = 0;
@@ -621,7 +630,7 @@ LAB_006717a8:
         goto LAB_0067196c;
       }
       if ((int)ALBW_AS_U32(local_21c) < 0) {
-        if (local_148 == local_248) goto LAB_0067196c;
+        if (ALBW_AS_U32(local_148) == ALBW_AS_U32(local_248)) goto LAB_0067196c;
         *(int *)(param_1 + 8) = ((int)ALBW_AS_U32(local_204) + (int)ALBW_AS_U32(local_248)) / 2;
         local_21c = 0.0;
       }
@@ -635,7 +644,7 @@ LAB_006717a8:
       goto LAB_0067114c;
     }
     fVar10 = *(float *)(param_1 + 8);
-    if (fVar10 != local_234) {
+    if (ALBW_AS_U32(fVar10) != ALBW_AS_U32(local_234)) {
       local_204 = fVar10;
       if ((int)ALBW_AS_U32(local_21c) < 0) {
         iVar4 = *DAT_00671e20;
@@ -858,4 +867,3 @@ code_r0x00671330:
   bVar3 = false;
   goto LAB_00671338;
 }
-

@@ -2,7 +2,11 @@
  * fix. It measures the wall's angle against the side it would take (0 or 90 degrees), through
  * 0058E2B8(&sp[0xC]); the ARM code stores (angle - side) to sp+0xC first (EU 0034E58C..90), Ghidra
  * lost that store, so the test read a stale stack word and the camera could take the far side of
- * the wall (a ~180-degree swing at wall ends: slot 1, 160be). Confidence: high (EU code bytes). */
+ * the wall (a ~180-degree swing at wall ends: slot 1, 160be). Confidence: high (EU code bytes).
+ * Second correction (BOOT_LOG 250): when Link is too far from the middle of the picture (00588CFC projects his place), the
+ * camera's target comes nearer to him, by as many eighths as +0x17C says (it goes up to 8, one each frame). Two copies of a
+ * vector to the stack, which are scaled and added there, were lost as well (EU 34EC90, 34EC94, 34ECA4 and 34ECF8..34ED00):
+ * the target jumped to Link at once. */
 #include "ghidra_types.h"
 
 extern int func_00115C54(float *param_1,float *param_2,float *param_3);
@@ -85,6 +89,7 @@ void func_0034E4B0(int param_1,float *param_2,int param_3)
   _Alignas(8) unsigned char albw_frame[0x190]; /* entry_sp - 0x190 .. entry_sp + 0x0 */
 #define stack0xfffffe70 (*(undefined4 *)(albw_frame + 0x0))
 #define stack0xfffffe7c (*(undefined4 *)(albw_frame + 0xc))
+#define goal ((float *)albw_frame)
   short sVar1;
   byte bVar2;
   int iVar3;
@@ -115,6 +120,7 @@ void func_0034E4B0(int param_1,float *param_2,int param_3)
   #define afStack_ec ((float *)(albw_frame + 0xa4))
   #define local_e0 (*(float *)(albw_frame + 0xb0))
   #define local_dc (*(float *)(albw_frame + 0xb4))
+  #define local_d8 (*(float *)(albw_frame + 0xb8))
   #define local_d4 (*(float *)(albw_frame + 0xbc))
   #define uStack_d0 (*(undefined4 *)(albw_frame + 0xc0))
   #define uStack_cc (*(undefined4 *)(albw_frame + 0xc4))
@@ -192,7 +198,7 @@ void func_0034E4B0(int param_1,float *param_2,int param_3)
   local_110 = DAT_0034e854[2];
   func_00115CA8(&local_118,&local_e0,&local_118);
   uVar14 = CONCAT44(DAT_0034e86c,fVar12);
-  uVar8 = (uint)(*(float *)(param_1 + 0x1c8) * DAT_0034e858 * DAT_0034e85c);
+  uVar8 = VectorFloatToSigned(*(float *)(param_1 + 0x1c8) * DAT_0034e858 * DAT_0034e85c,3);
   pfVar7 = (float *)(DAT_0034e864 + (uVar8 >> 0x18) * 0x10);
   fVar12 = (float)VectorUnsignedToFloat(uVar8 & 0xffffff,(byte)(uVar10 >> 0x15) & 3);
   fVar11 = (float)VectorUnsignedToFloat(uVar8 & 0xffffff,(byte)(uVar10 >> 0x15) & 3);
@@ -385,6 +391,9 @@ LAB_0034ea78:
         fVar11 = local_ac;
       }
       local_dc = fVar12;
+      goal[0] = local_e0;                                       /* lost by Ghidra */
+      goal[1] = local_dc;
+      goal[2] = local_d8;
       func_00115D70((float *)&stack0xfffffe70,(float *)&stack0xfffffe70,fVar11);
       func_00115C70(&local_9c,(float *)&stack0xfffffe70,&local_e0);
       local_bc = local_9c;
@@ -395,6 +404,9 @@ LAB_0034ea78:
       uStack_d0 = uStack_98;
       uStack_cc = uStack_94;
       func_00115C54(&local_9c,&local_d4,&local_e0);
+      goal[0] = local_9c;                                       /* lost by Ghidra */
+      goal[1] = ALBW_AS_F32(uStack_98);
+      goal[2] = ALBW_AS_F32(uStack_94);
       func_00115C70(afStack_c8,param_2,param_2 + 3);
       func_00115C54(param_2 + 3,&local_a8,(float *)&stack0xfffffe70);
       func_00115C54(param_2,param_2 + 3,afStack_c8);
@@ -410,4 +422,3 @@ LAB_0034edac:
   *(float *)(param_1 + 0x280) = param_2[5];
   return;
 }
-

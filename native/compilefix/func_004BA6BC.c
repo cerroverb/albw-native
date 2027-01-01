@@ -1,4 +1,5 @@
-/* compilefix: USA 004BA6BC (EU 004BA694), mass-pot update: lost SafeString stores restored (BOOT_LOG 151). */
+/* compilefix: USA 004BA6BC (EU 004BA694), mass-pot update: lost SafeString stores restored (BOOT_LOG 151); the two angles
+ * of a rolling pot multiplied in the game's order (EU 004BAC44..004BAC50: the last bit differed; BOOT_LOG 250). */
 // MAPFIX-INTEGRATED v1
 #include "ghidra_types.h"
 
@@ -327,10 +328,10 @@ LAB_004bab8c:
             iVar7 = DAT_004baab8 + (uVar12 >> 0x18) * 0x10;
             pfVar11 = (float *)(DAT_004baab8 + (uVar12 >> 0x18) * 0x10);
             fVar25 = (float)VectorUnsignedToFloat(uVar12 & 0xffffff,(byte)(in_fpscr >> 0x15) & 3);
-            uVar28 = (uint)(fVar15 * fVar24 *
-                           (*(float *)(iVar7 + 8) + *(float *)(iVar7 + 0xc) * fVar25 * fVar23) *
-                           fVar22);
-            uVar12 = (uint)(fVar15 * fVar27 * (*pfVar11 + pfVar11[1] * fVar26 * fVar23) * fVar22);
+            uVar28 = VectorFloatToSigned(fVar15 * fVar24 *
+                           ((*(float *)(iVar7 + 8) + *(float *)(iVar7 + 0xc) * fVar25 * fVar23) *
+                            fVar22),3);
+            uVar12 = VectorFloatToSigned(fVar15 * fVar27 * ((*pfVar11 + pfVar11[1] * fVar26 * fVar23) * fVar22),3);
             func_001512B4(*(int *)(iVar13 + 0xe4),(float *)(iVar13 + 0xe8));
             *(uint *)(iVar19 + 0x164) = *(uint *)(iVar19 + 0x164) | 0x40000000;
             func_00491E80((float *)(iVar19 + 0x80),uVar28,

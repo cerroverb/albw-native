@@ -1,5 +1,7 @@
 /* compilefix: func_002D3CD4, the converted stage-2 text (build/decomp/ghidra_fallback/ghidra_analyzed5_v4/002/func_002D3CD4.c) with its inlined two-sided approach
- * restored by hand (Ghidra dropped the approach-from-above branch; BOOT_LOG 150). */
+ * restored by hand (Ghidra dropped the approach-from-above branch; BOOT_LOG 150).
+ * EU 2D3F2C cmp r1, r2 ; 2D3F34 bgt compares the energy left as numbers with a sign; the constant EU 2D3FF8 was unsigned in the
+ * text, so an amount below 0 played the slow warning (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_00587B50(int param_1,int *param_2,int param_3);
@@ -111,7 +113,7 @@ LAB_002d3eec:
         }
         fVar6 = (fVar5 / fVar7) * fVar6;
         if ((int)ALBW_AS_U32(fVar6) <= DAT_002d3ff4) {
-          if (_DAT_002d3ff8 < (int)ALBW_AS_U32(fVar6)) {
+          if ((int)_DAT_002d3ff8 < (int)ALBW_AS_U32(fVar6)) {
             if ((*(uint *)(param_1 + 0x18) & 0xf) == 0) {
               local_14 = s_SE_S_MAGIC_WARNING_002d4014;
               func_00587F74(iVar2,&local_18,0);
@@ -173,4 +175,3 @@ LAB_002d3eec:
   }
   return 0;
 }
-

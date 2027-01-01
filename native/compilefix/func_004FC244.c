@@ -1,4 +1,7 @@
-/* compilefix: USA 004FC244, the converted stage-2 text passing 004FA174 its r3 argument (BOOT_LOG 173). */
+/* compilefix: USA 004FC244, the converted stage-2 text passing 004FA174 its r3 argument (BOOT_LOG 173).
+ * An enemy is hurt: the sound is SE_EN_DAMAGE_FIRE for a hit by fire: kind 1, or 1 in the byte +0x25 of what 004F5390 has just
+ * written (from +0x23 of the hit): EU 4FC3F4 cmp r8, #1 ; 4FC3F8 ldrbne r1, [sp, #0x29] ; 4FC400 cmpne r1, #1. The text had
+ * lost the byte: hits of the second sort played SE_EN_DAMAGE (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_0014DBF4(int *param_1,int *param_2,undefined4 param_3,int param_4);
@@ -133,7 +136,7 @@ LAB_004fc470:
   if (local_54 != 0) {
     iVar3 = extraout_r1_00;
     if (uVar5 != 1) {
-      iVar3 = 0;
+      iVar3 = (int)*(byte *)((int)objStack_a4 + 0x25);  /* EU 4FC3F8 */
     }
     local_60 = DAT_004fc4bc;
     if (uVar5 == 1 || iVar3 == 1) {
@@ -156,4 +159,3 @@ LAB_004fc470:
   }
   return 0;
 }
-

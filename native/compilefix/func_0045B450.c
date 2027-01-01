@@ -1,7 +1,11 @@
 /* USA 0045B450 (EU 0045B428): converted Ghidra text (build/decomp, round-3 stage 2) with one fix.
  * 00568B68 nw::lyt::Pane::GetVtxPos returns a Vec2 in s0:s1; Ghidra kept s0 only and the y read as the uninitialised in_s1.
  * y now comes from albw_lyt_vtx_pos_y (native/game/func_00568B68.c). Boot stop 86 (CLASS: VFP
- * register-pair returns typed float). Confidence: high. */
+ * register-pair returns typed float). Confidence: high.
+ * Draws a list on the lower screen. Its window W_HeadLine_00 (when the byte +0x46 is not 0) must have its corner at x from
+ * -160 to 0 and y not above 120, the upper edge. The game compares the bits of y with those of 120 (EU 45B508..45B514: cmp
+ * r1, r0 ; blt). The text compared y as a number with the bits as a number, 1123024896, so the list was drawn above the
+ * upper edge, too (BOOT_LOG 250). */
 float albw_lyt_vtx_pos_y(const unsigned char *pane);
 #include "ghidra_types.h"
 
@@ -75,7 +79,7 @@ LAB_0045b4d0:
   if ((piVar1 != (int *)0x0) &&
      (((*(char *)((int)piVar1 + 0x46) == '\0' ||
        (((fVar7 = func_00568B68((int)piVar1), (uint)ALBW_AS_U32(fVar7) <= (uint)ALBW_AS_U32(DAT_0045b608) &&
-         (fVar7 < DAT_0045b60c)) && (albw_lyt_vtx_pos_y((const unsigned char *)piVar1) <= DAT_0045b610)))) &&
+         (fVar7 < DAT_0045b60c)) && ((int)ALBW_AS_U32(albw_lyt_vtx_pos_y((const unsigned char *)piVar1)) <= DAT_0045b610)))) &&
       ((piVar5 = DAT_0045b614, *(int **)(param_3 + 0xc0) == param_2 &&
        (piVar1 = *(int **)(**(int **)(param_1 + 0x1c) + 0x10), piVar1 != (int *)0x0)))))) {
     piVar2 = (int *)(**(code **)(*piVar1 + 8))(piVar1);
@@ -101,4 +105,3 @@ LAB_0045b4d0:
   }
   return;
 }
-

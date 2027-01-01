@@ -19,6 +19,9 @@
 /* single-threaded semantics until the native threading layer exists */
 #define __ldrex(p)           (*(p))
 #define __strex(v, p)        ((*(p) = (v)), 0)
+/* SQRT(x) of ghidra_types.h is __builtin_sqrt(x), a root in double precision. The game has single ones only (590 vsqrt.f32, no
+ * vsqrt.f64): a distance was compared, and calculated with, before it was rounded (BOOT_LOG 250). */
+#define __builtin_sqrt(x)    __builtin_sqrtf(x)
 /* SDK system-call wrappers: declared as plain functions, provided by the native SDK layer */
 #define __svc(n)
 

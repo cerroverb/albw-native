@@ -11,7 +11,10 @@
  * the function body otherwise has the fidelity of the Ghidra output (bare `return;` exits of
  * functions retyped non-void return 0, as the converter does).
  * Fixed (BOOT_LOG 184): the ARM compares the float's bits (vmov rX, sY; cmp), which the converted text
- * wrote as a conversion of the value to an integer. */
+ * wrote as a conversion of the value to an integer.
+ * Fixed (BOOT_LOG 250): the result, how much of the painting does not fit, in s0 as from its twin 0063AEA8: the text gave back 0 at each
+ * way out (EU 6428B4 and 643434: s25 = [642A38]; 642948: [sp, #0x68]; 643998: r0; 6439F4: 0; 649DE8: s21 = 0). With that and its use in
+ * 001EA96C Link stays on the other side of the fissure behind Sahasrahla's house (GitHub #223). */
 #include "ghidra_types.h"
 #include "../include/ghidra_concat44.h"
 #include "compilefix.h"
@@ -120,7 +123,7 @@ extern int DAT_00649acc;
 /* WARNING: Restarted to delay deadcode elimination for space: stack */
 /* WARNING: Unknown calling convention */
 
-undefined4 func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fparam_0,float fparam_1)
+float func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fparam_0,float fparam_1)
 
 {
   int *piVar1;
@@ -363,7 +366,7 @@ undefined4 func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fpa
   func_0064CB28((int *)pppppppppppfVar29,(int *)&local_1e88,(int *)&local_1e58);
   uVar55 = CONCAT44(DAT_00642a38,fVar33);
   if (local_1e68 == (float ***********)0x0) {
-    return 0;
+    return ALBW_AS_F32(DAT_00642a38);
   }
   lVar57 = (ulonglong)DAT_00642a40 << 0x20;
   local_30[0xedc] = (float **********)local_1e84;
@@ -374,7 +377,7 @@ undefined4 func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fpa
   local_30[0xee4] = local_1e68[0xe];
   if (DAT_00642a3c < (int)local_1e88) {
     if ((ALBW_AS_F32(local_30[0x1e]) != fVar33) && ((int)DAT_00642a44 < (int)local_1e88)) {
-      return 0;
+      return ALBW_AS_F32(local_1e88);
     }
     local_1de0 = &local_1ddc;
     local_1de4 = (float ***********)0x30;
@@ -557,7 +560,7 @@ undefined4 func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fpa
     }
     local_1e88 = local_1ef0;
     if ((int)ALBW_AS_U32(DAT_00643d4c) < (int)local_1ef0) {
-      return 0;
+      return ALBW_AS_F32(local_1ef0);
     }
     if (local_1de8 == (float ***********)0x1) {
       if (*local_1e64 == (float **********)0x0) {
@@ -771,7 +774,7 @@ undefined4 func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fpa
   func_0064E9F4((int *)pppppppppppfVar29,(undefined4 *)(&local_1e60),(int *)&local_1df0);
   pppppppppppfVar29 = local_30;
   if (local_1e40 == (float ***********)0x0) {
-    return 0;
+    return ALBW_AS_F32(DAT_00642a38);
   }
   fVar33 = ALBW_AS_F32(uVar55);
   local_30[0xedf] = (float **********)local_1e5c;
@@ -791,10 +794,10 @@ undefined4 func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fpa
     }
     if ((ALBW_AS_F32(ppppppppppfVar41) != fVar33 && local_1e60 != (float ***********)DAT_00642a44) &&
         bVar39 == bVar40) {
-      return 0;
+      return ALBW_AS_F32(local_1e60);
     }
     if (local_2c != 0) {
-      return 0;
+      return ALBW_AS_F32(local_1e60);
     }
     uVar49 = CONCAT44(local_1e60,in_s1);
     uVar50 = ZEXT48(local_1e60);
@@ -953,7 +956,7 @@ undefined4 func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fpa
     ppppppppppfVar9[0xb] = (float *********)local_30[0xe];
     ppppppppppfVar9[0x1c] = (float *********)CF_FBITS((ALBW_AS_F32(uVar49) + ALBW_AS_F32(((ulonglong)uVar49 >> 0x20))));
     if ((int)ALBW_AS_U32(fVar43) < (int)local_1e90) {
-      return 0;
+      return ALBW_AS_F32(local_1e90);
     }
     *(undefined1 *)(local_30 + 0xf70) = 0;
     local_30[0x29] = (float **********)0x0;
@@ -961,7 +964,7 @@ undefined4 func_0064268C(float ***********arg_r0,int arg_r1,int arg_r2,float fpa
     return func_0064268C(local_30,1,local_28,fparam_0,fparam_1);
   }
   if (local_28 == 0) {
-    return 0;
+    return 0.0f;
   }
   func_001FE680((undefined4 *)(local_1ec0));
   pppppppppppfVar29 = local_30;
@@ -4121,7 +4124,7 @@ LAB_00649c68:
       }
     }
   }
-  return 0;
+  return 0.0f;
 LAB_00644650:
   local_1ee8 = (float ***********)0x1;
 LAB_00644704:

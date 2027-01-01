@@ -1,6 +1,9 @@
 /* USA 002B6FCC <- EU 002B6FA8 (stage-2 Ghidra text) with a dropped indirect-call argument restored
  * (CLASS indirect call dropped arg, BOOT_LOG 129): vtable +0x138 (state change) takes (this, state, 1); at
- * the site Ghidra printed as (param_1,1) the ARM sets r2 = 1; mov r1, r2 (scratchpad vsite.py check). */
+ * the site Ghidra printed as (param_1,1) the ARM has r2 = 1 (EU 2B6FF8) and r1 = 1 or 0 (2B7014, 2B7024).
+ * EnemyShadowLink: its step in every frame while it is about to do something. What it holds slows it down: EU 2B7344 blx r1
+ * (+0x60 of the thing's table), 2B7348 vmul.f32 s16, s0, s16. The text had lost the result and multiplied by the
+ * number before it; 002B705C, the same code for the other states, has it since BOOT_LOG 179 (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_00100174(int *param_1);
@@ -188,7 +191,7 @@ undefined4 func_002B6FCC(int *param_1)
       piVar4 = (int *)0x0;
     }
     if (piVar4 != (int *)0x0) {
-      (**(code **)(*piVar4 + 0x60))(piVar4);
+      fparam_0 = ((float (*)(int *))*(code **)(*piVar4 + 0x60))(piVar4);   /* speed factor */
       fparam_0_00 = fparam_0 * fparam_0_00;
     }
     iVar8 = func_003838A8(iVar7 + 0x8c0,7);
@@ -223,4 +226,3 @@ undefined4 func_002B6FCC(int *param_1)
   }
   return 0;
 }
-

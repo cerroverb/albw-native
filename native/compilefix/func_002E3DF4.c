@@ -2,7 +2,9 @@
  * effects (by depth, comparator f3cmp_b) compares the two children of a node; Ghidra dropped the
  * comparator's second argument (r1 = the right child, the next 8-byte entry), so it read a stack
  * leftover as a pointer: wrong order, or a crash (the sanitizer build faulted at frame 429).
- * 160bd. Confidence: high (sift-down shape: child i vs i + 1, entries of 2 words). */
+ * 160bd. Confidence: high (sift-down shape: child i vs i + 1, entries of 2 words).
+ * And the depth it sorts by is added up as the game does it: EU 2E3EF4 vmul, 2E3F1C vmla (y, z) ; 2E3F08 vmla (the distance and x) ;
+ * 2E3F28 vadd. In another order the last bit is another one (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_003CC030(undefined4 *param_1,int param_2);
@@ -100,7 +102,7 @@ void func_002E3DF4(int param_1)
                 *piVar11 = iVar13 + 1;
                 piVar11 = (int *)(piVar11[2] + iVar13 * 8);
                 *piVar11 = iVar4;
-                piVar11[1] = (int)ALBW_AS_U32((fVar23 * fVar17 + fVar22 * fVar18 + fVar20 + fVar21 * fVar19));
+                piVar11[1] = (int)ALBW_AS_U32((fVar23 * fVar17 + fVar22 * fVar18 + (fVar20 + fVar21 * fVar19)));
               }
               iVar4 = iVar15;
             } while (iVar15 != 0);
@@ -270,4 +272,3 @@ LAB_002e4154:
   }
   return;
 }
-

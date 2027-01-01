@@ -284,7 +284,8 @@ PY
         tools/tests/stack_arg_hazard.py tools/tests/int_for_float_test.py tools/tests/pmf_snapshot_test.py tools/tests/ghidra_alt_test.py \
         tools/tests/test_ctor_sweep.py tools/indirect_args_scan.py tools/tests/test_indirect_args_scan.py \
         tools/contact_sheet.py tools/tests/contact_sheet_test.py tools/route_gate.py tools/save_compare.py \
-        tools/tests/route_gate_test.py tools/x87check.py tools/tests/x87check_test.py <<'PY' || return 1
+        tools/tests/route_gate_test.py tools/x87check.py tools/tests/x87check_test.py tools/resolve_names.py \
+        tools/tests/symbol_aliases_test.py tools/signed_cast_fix.py tools/tests/signed_cast_test.py tools/void_typecheck_fix.py <<'PY' || return 1
 import os, py_compile, sys
 tmp = sys.argv[1]
 for i, src in enumerate(sys.argv[2:]):
@@ -1754,6 +1755,13 @@ suite_route_gate() {
     [[ ${PIPESTATUS[0]} -eq 0 ]]
 }
 
+# --- 5h. native/symbol_aliases*.txt: a name with an address in it leads to the function at that address, and every
+# function named is in the address map (BOOT_LOG 250; no ROM, no build) ---
+suite_symbol_aliases() {
+    python3 tools/tests/symbol_aliases_test.py 2>&1 | tail -8
+    [[ ${PIPESTATUS[0]} -eq 0 ]]
+}
+
 # --- 6. native/core tests ---
 suite_core() {
     if [[ "$NO_32BIT" != 1 ]]; then
@@ -1957,6 +1965,7 @@ run_suite "ctor_sweep (pc-relative literal-pool loads)" suite_ctor_sweep
 run_suite "indirect_args (indirect_args_scan.py CFG reaching writes, BOOT_LOG 228)" suite_indirect_args
 run_suite "contact_sheet (tools/contact_sheet.py on generated ALBW_SHOT PPMs)" suite_contact_sheet
 run_suite "route_gate (tools/route_gate.py classes / log / stress verdicts, tools/save_compare.py)" suite_route_gate
+run_suite "symbol_aliases (names of matched sources against the addresses in them)" suite_symbol_aliases
 run_suite "native/core" suite_core
 run_suite "native/framework" suite_framework
 run_suite "native/gameplay" suite_gameplay

@@ -1,6 +1,8 @@
 /* compilefix: USA 0020ECD0 (EU 0020ECD0), the converted stage-2 text: the constructor of the boss of Turtle Rock (EnemyDeguRock).
  * An integer that Ghidra took for a float was compared with a decimal: 1.4013e-45 is the 1 of EU 0020F504 cmp r1, #1 (no heap
- * to go back to). No float equals the double literal, so the test always failed. It compares the integer now. (BOOT_LOG 246) */
+ * to go back to). No float equals the double literal, so the test always failed. It compares the integer now. (BOOT_LOG 246)
+ * At the end x and z of the vector at +0x470 are taken times 0.75 (EU 210C34, 210C3C vmul ; 210C44, 210C4C vstr). The words were
+ * `undefined4` in the text, so C made whole numbers of the products: next to nothing as floats (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_00100118(int param_1,undefined *param_2,int param_3,int param_4);
@@ -1569,9 +1571,9 @@ undefined4 * func_0020ECD0(undefined4 *param_1,uint *param_2)
   puVar5[0xa4] = puVar5[-0x183];
   puVar5[0xa5] = puVar5[-0x182];
   puVar5[0xa6] = puVar5[-0x181];
-  puVar5[-0x183] = ALBW_AS_F32(puVar5[0xa4]) * fVar14;
+  puVar5[-0x183] = ALBW_AS_U32(ALBW_AS_F32(puVar5[0xa4]) * fVar14);
   puVar5[-0x182] = puVar5[0xa5];
-  puVar5[-0x181] = ALBW_AS_F32(puVar5[-0x181]) * fVar14;
+  puVar5[-0x181] = ALBW_AS_U32(ALBW_AS_F32(puVar5[-0x181]) * fVar14);
   *(uint *)(puVar5[-0x196] + 0x2c) = *(uint *)(puVar5[-0x196] + 0x2c) | 0x100000;
   *(undefined1 *)((int)puVar5 + -0x1dd) = 1;
   return puVar17;

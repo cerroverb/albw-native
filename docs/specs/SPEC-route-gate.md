@@ -453,6 +453,23 @@ off at line 2668 or at 9889. The marker shows in the three shorter routes too, s
 build: `r7000` `7356d41810` (the first 7001 lines of `vane`), `ss` `ebb375d427`, `ssfresh` `52ae985a6c`; the old timing classes
 (B to D of `r7000`, B of `ss`) are off the list with their pictures.
 
+**All four routes with pictures were rebaselined in PR #224** (BOOT_LOG 250), intended picture changes: class A of `vane` is
+`77e4832740`; 8,073 of the 14,105 lines differ from the old A. (B, `25adf8715c`, is the timing class of a run beside other work: from
+2668 on many pictures come one frame later.) What changed them was shown in two steps.
+
+1. 1,402 lines: the windows of the file select (bottom screen, 1813 to 2688) and of "Save" / "Don't save" (top screen, 13549 to
+   13919) are shaded at the right height (00400748), and effects use all pictures of their texture (003E728C): the pieces of gold in
+   the dream at the beginning (3151 to 3198) and dust (6372 to 6385, 10403 to 10535). The program of that step, `8f6ea1d7d1`, gave
+   the old A, `594c093dd5`, to the last line with the old texts of these two functions put back into the running game.
+2. 7,396 lines, top screen only, from 751 on: square roots are single ones, as the game's (a few pixels by one or two of 255), and
+   when the camera quakes (from 10489 on, along the sine), the picture keeps still in the steps whose angle lies beyond half a turn
+   (00394E74). The final program, built with the old text of that function and with roots in double precision, gave the references
+   of step 1 to the last line: `vane`, `r7000` (`54925b5a15`) and `ss` (`051a4bea1a`).
+
+The md5 of the first 2667 lines is `04e5097d67` now; `r7000` is `250e9a66af`, `ss` `ab81ab884e`, `ssfresh` `6476478c89`. Run `ssfresh`
+together with `ss` (`check states`): alone it takes the state in the reference store, and one that another build saved goes
+through `ss_convert`, after which the pictures may differ.
+
 Wall time: vane 421 to 428 s, r7000 206 to 209 s, ss 196 to 198 s, ssfresh 39 s, death 153 s (to the
 crash), death_quit 200 to 206 s, ssstress 214 to 295 s; `check all` about 25 minutes.
 

@@ -112,7 +112,7 @@ void func_0067C5FC(float *param_1,int *param_2,float fparam_0)
     }
     fVar18 = DAT_0067c938;
     fVar6 = func_00590D4C(param_1[7] * fparam_0);
-    uVar7 = (uint)fVar6;
+    uVar7 = VectorFloatToSigned(fVar6,3);
     param_2[1] = uVar7;
     if ((cVar1 == '\x02') && ((uVar7 & 1) != 0)) {
       bVar2 = true;

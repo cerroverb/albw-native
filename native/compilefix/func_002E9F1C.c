@@ -5,7 +5,9 @@
  *  - explicit (T)(uintptr_t) casts at int<->pointer mismatches (identity on the 32-bit ARM) [2]
  * Confidence: high for the fixes (each class checked against the EU disassembly on sample sites);
  * the function body otherwise has the fidelity of the Ghidra output (bare `return;` exits of
- * functions retyped non-void return 0, as the converter does). */
+ * functions retyped non-void return 0, as the converter does).
+ * Fixed (BOOT_LOG 250): in the state 0x1A the hit counts only below a height (+0xE10) of 0.2, compared as bits with a sign (EU 2E9F70
+ * cmp ; 2E9F74 bge); the text's 0.2 had none, so a height below 0 was above it. */
 #include "ghidra_types.h"
 extern char s_cf_002ea116[];
 extern char s_cf_002ea118[];
@@ -82,7 +84,7 @@ undefined4 func_002E9F1C(int param_1,int param_2)
     if (cVar1 != '\x1a') {
       return 1;
     }
-    if (_DAT_002ea114 <= *(int *)(param_1 + 0xe10)) {
+    if ((int)_DAT_002ea114 <= *(int *)(param_1 + 0xe10)) {
       return 1;
     }
   }
@@ -128,4 +130,3 @@ LAB_002ea06c:
   }
   return 1;
 }
-

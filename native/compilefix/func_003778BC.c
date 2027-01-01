@@ -1,4 +1,8 @@
-/* compilefix: USA 003778BC (EU 00377898), player item-rod action states 0x4C-0x52: spawn position restored (BOOT_LOG 160ae). */
+/* compilefix: USA 003778BC (EU 00377898), player item-rod action states 0x4C-0x52: spawn position restored (BOOT_LOG 160ae).
+ * State 0x4F, the hook holds something: Link leans back while the stick times the direction to the thing is below -0.7, and pulls
+ * when a count of such frames has gone past ten (EU 377D10..377D60). The game makes a unit vector of the direction first (EU 377BA0 vstr
+ * [sp] ; 377BB4 vstr [sp, #4] ; 377BB8 bl 00115C14 ; 377BBC, 377BC4 vldr). The text had lost the two stores and multiplied by the
+ * whole distance: the farther away the thing, the less the stick had to point away (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_00100174(int *param_1);
@@ -76,7 +80,6 @@ undefined4 func_003778BC(int *param_1,undefined4 param_2)
   bool bVar12;
   float fVar13;
   float fVar14;
-  float fVar15;
   float fVar16;
   float fVar17;
   float fVar18;
@@ -152,15 +155,19 @@ undefined4 func_003778BC(int *param_1,undefined4 param_2)
       }
       if (puVar7 == (undefined4 *)0x0) goto LAB_00377de8;
       iVar6 = *(int *)(param_1[0x12] + 0x14);
-      fVar13 = ALBW_AS_F32(puVar7[0xf4]) - *(float *)param_1[0xc];
-      fVar14 = ((float *)param_1[0xc])[2];
-      fVar15 = ALBW_AS_F32(puVar7[0xf6]);
-      func_00115C14((float *)&stack0xffffffc8);
+      {
+        float *v = (float *)&stack0xffffffc8;
+        v[0] = ALBW_AS_F32(puVar7[0xf4]) - *(float *)param_1[0xc];
+        v[1] = ((float *)param_1[0xc])[2] - ALBW_AS_F32(puVar7[0xf6]);
+        func_00115C14(v);
+        fVar13 = v[0];
+        fVar14 = v[1];
+      }
       fVar4 = DAT_00377c48;
       fVar17 = *(float *)(iVar6 + 0x118);
       fVar16 = *(float *)(iVar6 + 0x11c);
       fVar13 = fVar17 * fVar13;
-      fVar14 = fVar16 * (fVar14 - fVar15);
+      fVar14 = fVar16 * fVar14;
       if (fVar17 != fVar18 || fVar16 != fVar18) {
         if (fVar17 < fVar18) {
           if (fVar16 < fVar18) {
@@ -339,4 +346,3 @@ LAB_00377920:
 LAB_0037792c:
   return func_002D55D0((int)param_1,uVar9);
 }
-

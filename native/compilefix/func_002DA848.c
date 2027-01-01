@@ -13,7 +13,8 @@
  * `vmovgt` (signed bit compare) clamp, unfused vmul/vmla distance, `hi`/`ls` (NaN -> no yaw
  * change, speed 0, done flag), `lo` and `ble` NaN outcomes, guard-acquire without release (as
  * compiled), message block {0, 0, -, -, -, -1} (unwritten words 0 here).  Return value: none
- * used (virtual handler; `code` callers): 0.  Confidence: high (flow), medium (names). */
+ * used (virtual handler; `code` callers): 0.  Confidence: high (flow), medium (names).
+ * 1/15 is 3D888889; written with six digits it was 3D88888D here (BOOT_LOG 250). */
 #pragma STDC FP_CONTRACT OFF
 #include "../route/route.h"
 
@@ -97,7 +98,7 @@ int func_002DA848(char *self, int sub)
         return 0;
     }
     func_0051D2CC((int *)RP(self, 0x3C), RF(self, 0x78, int), 0.1f);
-    float t = (float)RF(self, 0x98, int32_t) * 0.0666667f; /* 0x3D888889 */
+    float t = (float)RF(self, 0x98, int32_t) * 0.06666667f; /* 0x3D888889 */
     uint32_t tb;
     memcpy(&tb, &t, 4);
     if ((int32_t)tb > 0x3F800000)

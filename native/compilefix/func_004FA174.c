@@ -4,7 +4,9 @@
  * the shield crashed, BOOT_LOG 144).  Arguments as on the ARM: r3 = the hit record's byte +0x20,
  * then three on the stack. 004FA13C (built from C++) passes them so; the Ghidra callers left r3
  * out, and this text then read that byte as the vector pointer (crash, BOOT_LOG 173): they pass r3
- * now. Confidence: high. */
+ * now. Confidence: high.
+ * Reactions 5, 0xB, 0xD, 0x13, 0x15..0x1C have no direction, 0, 0, 0: EU 4FA200 vldr s0, 0 ; 4FA204 vstr s0, [sp, #0x14]. The text
+ * had lost that, so they went straight up, 0, 1, 0 (BOOT_LOG 250). */
 #include "ghidra_types.h"
 
 extern int func_00115C54(float *param_1,float *param_2,float *param_3);
@@ -72,6 +74,7 @@ float func_004FA174(float *param_1,int param_2,int param_3,uint in_r3,float *par
   case 0x1a:
   case 0x1b:
   case 0x1c:
+    local_54 = DAT_004fa4fc;
     break;
   case 6:
   case 9:
