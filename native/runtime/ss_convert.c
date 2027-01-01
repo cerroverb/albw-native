@@ -686,12 +686,15 @@ static uint32_t frame_point_tail(Conv *c, const Sym *s, const uint8_t *oc, uint3
 #endif
 }
 
-/* a word of the converted texts' constants: the labels DAT_X, PTR_X and *RamX */
+/* a word of the converted texts' constants: the labels DAT_X, PTR_X and *RamX (X: eight hex digits). No strspn: the
+ * Windows loader has no such function for the game */
 static int pool_label(const char *n) {
-    const char *r;
     if (*n == '_') n++;
     if (!strncmp(n, "DAT_", 4) || !strncmp(n, "PTR_", 4)) return 1;
-    return (r = strstr(n, "Ram")) != NULL && (r - n == 1 || r - n == 2) && strspn(r + 3, "0123456789abcdef") == 8;
+    const char *r = strstr(n, "Ram"), *x = r ? r + 3 : n;
+    if (!r || (r - n != 1 && r - n != 2)) return 0;
+    while ((*x >= '0' && *x <= '9') || (*x >= 'a' && *x <= 'f')) x++;
+    return x - r == 3 + 8;
 }
 
 /* the bytes at q (n up to the end of the section) read like the beginning of a string: ASCII and

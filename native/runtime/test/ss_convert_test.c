@@ -506,6 +506,15 @@ static void test_animation_flag(void) {
     free_image(&cur);
 }
 
+/* which labels are constants of the converted texts */
+static void test_pool_labels(void) {
+    static const struct { const char *n; int pool; } T[] = {
+        {"DAT_0025d50c", 1}, {"_DAT_00217c28", 1}, {"PTR_001df3f4", 1}, {"iRam0022edc4", 1}, {"pfRam0016d9b0", 1}, {"uRam00153818", 1},
+        {"s_Actor_002e3440", 0}, {"g_table", 0}, {"Ram0022edc4", 0}, {"pppRam0022edc4", 0}, {"iRam0022edc", 0}, {"iRam0022edc4a", 0},
+        {"iRam0022edc4_x", 1}, {"iRam0022eZc4", 0}, {"iRam", 0}, {"DAT", 0}, {"_", 0}, {"", 0}};
+    for (unsigned i = 0; i < sizeof T / sizeof *T; i++) CHECK_EQ(pool_label(T[i].n), T[i].pool, *T[i].n ? T[i].n : "an empty name");
+}
+
 /* does it read like text: two bytes of it, a character cut off by the eighth byte, no half-width kana, no numbers */
 static void test_text(void) {
     static const struct { const char *b; uint32_t n; int text; } T[] = {
@@ -617,6 +626,7 @@ int main(void) {
     test_unaligned_syms();
     test_texture_addresses();
     test_animation_flag();
+    test_pool_labels();
     test_text();
     test_data_words();
 #endif
